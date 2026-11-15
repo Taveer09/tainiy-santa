@@ -1,0 +1,86 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { createHash, randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { setTimeout } from "node:timers/promises";
+import { PGlite } from "@electric-sql/pglite";
+import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
+
+const db = await PGlite.create();
+const socket = new PGLiteSocketServer({ db, host: "127.0.0.1", port: 0 });
+await socket.start();
+const address = socket.getServerConn();
+const origin = "http://127.0.0.1:3387";
+const child = spawn(process.execPath, ["node_modules/next/dist/bin/next", "dev", "-H", "127.0.0.1", "-p", "3387"], {
+  env: { ...process.env, DATABASE_URL: `postgres://postgres@${address}/postgres`, SITE_ORIGIN: origin },
+  stdio: "inherit",
+});
+
+function request(path, method = "GET", cookie = "", data, key = randomUUID()) {
+  return fetch(origin + "/api/" + path, {
+    method, headers: { origin, cookie, "content-type": "application/json", "idempotency-key": key },
+    body: data === undefined ? undefined : JSON.stringify(data),
+  });
+}
+
+try {
+  await db.exec(await readFile("db/schema.sql", "utf8"));
+  const ids = Array.from({ length: 3 }, randomUUID);
+  const tokens = ["a".repeat(43), "b".repeat(43), "c".repeat(43)];
+  for (const [index, id] of ids.entries()) {
+    await db.query("insert into santa.participants (id,name) values ($1,$2)", [id, ["Аня", "Борис", "Саша"][index]]);
+    await db.query("insert into santa.wishlists (participant) values ($1)", [id]);
+    await db.query("insert into santa.invites (hash,participant,expires) values ($1,$2,now()+interval '1 hour')",
+      [createHash("sha256").update(tokens[index]).digest("hex"), id]);
+  }
+  let guest;
+  for (let attempt = 0; attempt < 60 && !guest; attempt++) {
+    guest = await request("class").catch(() => undefined);
+    if (!guest) await setTimeout(250);
+  }
+  assert.equal(guest?.status, 401);
+  const attempts = await Promise.all([request("session", "POST", "", { token: tokens[0] }), request("session", "POST", "", { token: tokens[0] })]);
+  assert.deepEqual(attempts.map(response => response.status).sort(), [204, 401]);
+  const cookie = response => {
+    assert.equal(response.status, 204);
+    return response.headers.get("set-cookie").split(";")[0];
+  };
+  const anna = cookie(attempts.find(response => response.status === 204));
+  const boris = cookie(await request("session", "POST", "", { token: tokens[1] }));
+  const sasha = cookie(await request("session", "POST", "", { token: tokens[2] }));
+  const list = { items: [{ id: randomUUID(), title: "Чай", url: "" }], avoid: "", surprise: false, version: 0 };
+  assert.equal((await request("me/wishlist", "PUT", anna, list)).status, 200);
+  assert.equal((await request("me/wishlist", "PUT", anna, list)).status, 409);
+  assert.equal((await (await request("class/" + ids[0], "GET", boris)).json()).items[0].title, "Чай");
+  const key = randomUUID();
+  const question = { recipientId: ids[0], body: "Какой чай?" };
+  const first = await request("threads", "POST", boris, question, key);
+  assert.equal(first.status, 201);
+  const { id } = await first.json();
+  assert.equal((await (await request("threads", "POST", boris, question, key)).json()).id, id);
+  assert.equal((await request("threads/" + id, "GET", sasha)).status, 404);
+  assert.equal((await request("threads/" + id + "/messages", "POST", sasha, { body: "Привет" })).status, 404);
+  const raw = await (await request("threads/" + id, "GET", anna)).text();
+  assert.ok(!raw.includes(ids[1]) && !raw.includes("Борис"));
+  assert.equal(JSON.parse(raw).thread.name, "Анонимный Санта");
+  assert.equal((await request("threads/" + id + "/messages", "POST", anna, { body: "Зелёный" })).status, 200);
+  assert.deepEqual((await (await request("threads/" + id, "GET", boris)).json()).messages.map(message => message.body), ["Какой чай?", "Зелёный"]);
+  if (process.argv.includes("--browser")) {
+    const browserTokens = ["d".repeat(43), "e".repeat(43)];
+    for (const [index, token] of browserTokens.entries()) {
+      await db.query("insert into santa.invites (hash,participant,expires) values ($1,$2,now()+interval '1 hour')",
+        [createHash("sha256").update(token).digest("hex"), ids[index]]);
+    }
+    await db.exec("delete from santa.threads");
+    const { browserSmoke } = await import("./browser.mjs");
+    await browserSmoke(origin, browserTokens);
+    console.log("Passed: Chromium mobile and desktop browser flow");
+  }
+  await db.exec("update santa.event set closed_at=now()");
+  assert.equal((await request("class", "GET", anna)).status, 401);
+  console.log("Passed: invite race, guest access, wishlist/version, anonymous thread, reply, retry, shutdown");
+} finally {
+  child.kill("SIGTERM");
+  await socket.stop();
+  await db.close();
+}

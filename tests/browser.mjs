@@ -1,0 +1,41 @@
+import { chromium, expect } from "@playwright/test";
+
+export async function browserSmoke(origin, tokens) {
+  const browser = await chromium.launch({ executablePath: process.env.SANTA_CHROMIUM });
+  try {
+    const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    const desktop = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await Promise.all([phone, desktop].map(async (page, index) => {
+      await page.goto(origin + "/join#token=" + tokens[index]);
+      await page.getByRole("button", { name: "Войти в почту" }).click();
+      await expect(page.getByRole("heading", { name: "Письма с желаниями" })).toBeVisible();
+      await expect(page.locator(".envelope")).toHaveCount(3);
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    }));
+    if (process.env.SANTA_SCREENSHOTS) {
+      await phone.screenshot({ path: process.env.SANTA_SCREENSHOTS + "/mobile.png", fullPage: true });
+      await desktop.screenshot({ path: process.env.SANTA_SCREENSHOTS + "/desktop.png", fullPage: true });
+    }
+    await phone.getByRole("button", { name: "Мой вишлист" }).click();
+    await phone.getByRole("button", { name: "Добавить идею" }).click();
+    await phone.getByLabel("Название").last().fill("Книга");
+    await phone.getByRole("button", { name: "Сохранить вишлист" }).click();
+    await expect(phone.getByRole("status")).toHaveText("Вишлист сохранён");
+    await desktop.getByRole("button", { name: /Аня/ }).click();
+    await expect(desktop.getByText("Книга", { exact: true })).toBeVisible();
+    await desktop.getByLabel("Анонимный вопрос").fill("Есть любимый автор?");
+    await desktop.getByRole("button", { name: "Отправить вопрос" }).click();
+    await expect(desktop.getByRole("heading", { name: "Почта" })).toBeVisible();
+    await phone.getByRole("button", { name: "Почта", exact: true }).click();
+    await phone.getByRole("button", { name: /Анонимный Санта/ }).click();
+    await phone.getByLabel("Сообщение").fill("Подойдёт любая фантастика.");
+    await phone.getByRole("button", { name: "Отправить", exact: true }).click();
+    await expect(phone.getByText("Подойдёт любая фантастика.")).toBeVisible();
+    await desktop.getByRole("button", { name: /Аня/ }).click();
+    await expect(desktop.getByText("Подойдёт любая фантастика.")).toBeVisible();
+    await phone.reload();
+    await expect(phone.getByRole("heading", { name: "Письма с желаниями" })).toBeVisible();
+  } finally {
+    await browser.close();
+  }
+}
