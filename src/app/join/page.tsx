@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { api, RequestError } from "../request";
+import { Entrance } from "../scene";
 
 export default function Join() {
   const token = useRef("");
@@ -31,10 +32,10 @@ export default function Join() {
     void open(token.current);
   }, []);
 
-  return <main className="welcome">
-    <div className="postmark" aria-hidden="true">❄</div>
-    <p className="eyebrow">Новогодняя почта НИШ</p>
-    <h1>Тайный Санта</h1>
+  return <Entrance state={
+    status === "opening" ? ["wait", "открываем почту"] :
+    status === "missing" ? ["wait", "ждём приглашение"] : ["err", "вход не удался"]
+  }>
     {status === "opening" && <p role="status">Открываем почту…</p>}
     {status === "missing" && <p>Открой личную ссылку от организатора.</p>}
     {status === "invalid" && <p role="alert">Эта ссылка устарела или уже использована. Открой сайт в браузере, где ты уже входил, или попроси организатора выдать новую ссылку.</p>}
@@ -42,5 +43,5 @@ export default function Join() {
       <p className="error" role="alert">Не удалось открыть почту. Попробуй ещё раз.</p>
       <button className="primary" onClick={() => void open(token.current)}>Повторить</button>
     </>}
-  </main>;
+  </Entrance>;
 }
