@@ -12,7 +12,9 @@ export function RoomLobby({ initialCode, initialCreate }: { initialCode: string;
   const [recent, setRecent] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [ready, setReady] = useState(false);
   useEffect(() => {
+    setReady(true);
     try {
       const id = localStorage.getItem(lastRoomKey);
       if (id && /^[\da-f-]{36}$/.test(id)) setRecent(id);
@@ -65,7 +67,7 @@ export function RoomLobby({ initialCode, initialCreate }: { initialCode: string;
         </> : <label>Код комнаты<input name="code" autoCapitalize="characters" autoComplete="off" defaultValue={initialCode} minLength={10} maxLength={10} required /></label>}
         <label>Твоё имя<input name="name" required maxLength={50} autoComplete="nickname" /></label>
         {!create && <p className="hint">Организатор подтвердит заявку и откроет доступ к комнате.</p>}
-        <button className="primary">{create ? "Создать" : "Отправить заявку"}</button>
+        <button className="primary" disabled={!ready}>{create ? "Создать" : "Отправить заявку"}</button>
       </fieldset>
       {error && <p role="alert" className="error">{error}</p>}
     </form>
