@@ -21,11 +21,45 @@
   --sheet-dim: #5c5966;
   --pen: #2347a0;
   --wax: #b3332e;
+  --error: #ffa398;
+  --footer: #090b0d;
   --ease: cubic-bezier(.23, 1, .32, 1);
   --mono: var(--font-mono), ui-monospace, "Cascadia Mono", Consolas, monospace;
   --display: var(--font-display), var(--font-mono), monospace;
   --hand: var(--font-hand), "Segoe Print", "Comic Sans MS", cursive;
 }
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --night: #f5f0e5;
+  --panel: #fffaf0;
+  --panel-hi: #ede4d5;
+  --field: #fffcf6;
+  --rule: #c8bca9;
+  --rule-hi: #8f806d;
+  --ink: #302b25;
+  --dim: #5d5549;
+  --amber: #795016;
+  --amber-hi: #614010;
+  --amber-ink: #fff9ea;
+  --green: #286245;
+  --red: #963a35;
+  --cyan: #24566c;
+  --cable: #45725a;
+  --error: #963a35;
+  --footer: #eae1d2;
+}
+
+[data-theme="light"] body::before {
+  background: linear-gradient(155deg, #e9eef0, var(--night) 52%, #f8e8d0);
+}
+[data-theme="light"] body::after,
+[data-theme="light"] h1,
+[data-theme="light"] .chevron {
+  background: none;
+  text-shadow: none;
+}
+
 
 *, *::before, *::after { box-sizing: border-box; }
 html { background: var(--night); scrollbar-color: var(--rule-hi) var(--night); -webkit-text-size-adjust: 100%; }
@@ -71,7 +105,7 @@ textarea { min-height: 6.5rem; resize: vertical; }
 .count { color: var(--dim); font-size: .75rem; font-variant-numeric: tabular-nums; }
 .hint { color: var(--dim); font-size: .8rem; }
 .blank { color: var(--dim); }
-.error { color: #ffa398; }
+.error { color: var(--error); }
 .error::before { content: "[ERR] " / ""; color: var(--red); }
 
 /* Top bar, tabs and the garland that hangs under them */
@@ -226,7 +260,7 @@ textarea { min-height: 6.5rem; resize: vertical; }
 .save p { margin: 0; font-size: .8rem; }
 [role="status"]:not(:empty)::before { content: "[ .. ] " / ""; color: var(--amber); white-space: pre; }
 [role="status"][data-kind="ok"]:not(:empty)::before { content: "[ OK ] " / ""; color: var(--green); }
-[role="status"][data-kind="err"] { color: #ffa398; }
+[role="status"][data-kind="err"] { color: var(--error); }
 [role="status"][data-kind="err"]:not(:empty)::before { content: "[ERR] " / ""; color: var(--red); }
 .stamp { position: absolute; z-index: 1; bottom: -1.2rem; right: 1.1rem; display: grid; place-items: center; width: 3.4rem; height: 3.4rem; border-radius: 47% 53% 52% 48% / 51% 46% 54% 49%; background: radial-gradient(circle at 34% 28%, #de5d50, var(--wax) 62%); color: #5a120f; box-shadow: 0 5px 8px -2px rgba(0, 0, 0, .5); transform: rotate(-8deg); animation: stamp 420ms var(--ease) both; }
 .stamp svg { width: 1.5rem; height: 1.5rem; }
@@ -276,7 +310,7 @@ textarea { min-height: 6.5rem; resize: vertical; }
 .welcome .error button { margin-left: .5rem; }
 
 /* Footer: a knitted band, switches and the countdown */
-.statusline { margin-top: 3rem; background: #090b0d; }
+.statusline { margin-top: 3rem; background: var(--footer); }
 .knit { height: 27px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 9' shape-rendering='crispEdges'%3E%3Crect width='8' height='9' fill='%23a8322c'/%3E%3Cpath fill='%23f1e3c8' d='M0 0h8v1H0zM0 8h8v1H0zM3 2h1v1H3zM2 3h3v1H2zM1 4h5v1H1zM7 4h1v1H7zM2 5h3v1H2zM3 6h1v1H3z'/%3E%3C/svg%3E") center / 24px 27px repeat-x; }
 .statusline-in { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .9rem; padding: .35rem 4.75rem .6rem 0; color: var(--dim); font-size: .75rem; }
 .switch { min-height: 36px; padding: .3rem 0; border: 0; background: none; color: var(--dim); font-size: inherit; text-decoration: underline dotted; text-underline-offset: .3em; }

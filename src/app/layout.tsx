@@ -1,4 +1,4 @@
-import type { Metadata, Viewport } from "next";
+import type { Metadata } from "next";
 import { Caveat, Handjet, JetBrains_Mono } from "next/font/google";
 import { Snow, StatusLine } from "./scene";
 import { Vinyl } from "./vinyl";
@@ -15,10 +15,16 @@ export const metadata: Metadata = {
   referrer: "no-referrer",
 };
 
-export const viewport: Viewport = { themeColor: "#0b0e11", colorScheme: "dark" };
+// Set the stored theme before the page paints.
+const restoreTheme = `try {
+  if (JSON.parse(localStorage.getItem("santa:fx"))?.theme === "light") {
+    document.documentElement.dataset.theme = "light";
+  }
+} catch {}`;
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return <html lang="ru" className={`${mono.variable} ${display.variable} ${hand.variable}`}>
+  return <html lang="ru" suppressHydrationWarning className={`${mono.variable} ${display.variable} ${hand.variable}`}>
+    <head><script dangerouslySetInnerHTML={{ __html: restoreTheme }} /></head>
     <body>
       <Snow />
       {children}

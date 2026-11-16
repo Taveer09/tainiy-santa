@@ -5,9 +5,9 @@ import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, 
 /* Effects preference: snow, twinkling and motion can be switched off from the footer. */
 const modes = ["wave", "chase", "steady"] as const;
 type Mode = typeof modes[number];
-type Settings = { fx: boolean; garland: Mode };
+type Settings = { fx: boolean; garland: Mode; theme: "dark" | "light" };
 const modeLabels: Record<Mode, string> = { wave: "волна", chase: "бегущие огни", steady: "ровный свет" };
-const defaults: Settings = { fx: true, garland: "wave" };
+const defaults: Settings = { fx: true, garland: "wave", theme: "dark" };
 const listeners = new Set<() => void>();
 let settings: Settings | null = null;
 
@@ -18,6 +18,7 @@ function read(): Settings {
   return settings = {
     fx: typeof saved.fx === "boolean" ? saved.fx : !matchMedia("(prefers-reduced-motion: reduce)").matches,
     garland: modes.find(mode => mode === saved.garland) ?? "wave",
+    theme: saved.theme === "light" ? "light" : "dark",
   };
 }
 
@@ -39,6 +40,7 @@ export function useSettings() {
   useEffect(() => {
     document.documentElement.dataset.fx = value.fx ? "on" : "off";
     document.documentElement.dataset.garland = value.garland;
+    document.documentElement.dataset.theme = read().theme;
   }, [value]);
   return value;
 }
@@ -79,7 +81,7 @@ const layers = [
 type Flake = { x: number; y: number; layer: number; glyph: number; phase: number; rate: number };
 
 export function Snow() {
-  const { fx } = useSettings();
+  const { fx, theme } = useSettings();
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const canvas = ref.current;
@@ -98,6 +100,7 @@ export function Snow() {
         phase: Math.random() * 6.283, rate: 0.6 + Math.random() * 0.8,
       };
     };
+    const snowColor = theme === "light" ? "117, 137, 151" : "241, 233, 218";
     const build = () => {
       const family = getComputedStyle(document.body).fontFamily;
       sprites = layers.map(layer => glyphs.map(glyph => {
@@ -108,7 +111,7 @@ export function Snow() {
         pen.font = `${layer.size * ratio}px ${family}`;
         pen.textAlign = "center";
         pen.textBaseline = "middle";
-        pen.fillStyle = `rgba(241, 233, 218, ${layer.alpha})`;
+        pen.fillStyle = `rgba(${snowColor}, ${layer.alpha})`;
         pen.fillText(glyph, sprite.width / 2, sprite.height / 2);
         return sprite;
       }));
@@ -177,7 +180,7 @@ export function Snow() {
       document.documentElement.removeEventListener("pointerleave", leave);
       document.removeEventListener("visibilitychange", play);
     };
-  }, [fx]);
+  }, [fx, theme]);
   return <canvas ref={ref} className="snow" aria-hidden="true" />;
 }
 
@@ -247,7 +250,7 @@ const greeting = `%c
  Имя автора анонимного вопроса получателю не отправляется.`;
 
 export function StatusLine() {
-  const { fx, garland } = useSettings();
+  const { fx, garland, theme } = useSettings();
   useEffect(() => {
     if (greeted) return;
     greeted = true;
@@ -256,6 +259,7 @@ export function StatusLine() {
   return <footer className="statusline">
     <div className="knit" aria-hidden="true" />
     <div className="statusline-in">
+      <button type="button" className="switch" aria-pressed={theme === "light"} onClick={() => write({ theme: theme === "light" ? "dark" : "light" })}>Светлая тема</button>
       <button type="button" className="switch" onClick={() => write({ fx: !fx })}>эффекты: {fx ? "вкл" : "выкл"}</button>
       <button type="button" className="switch" disabled={!fx} onClick={() => write({ garland: modes[(modes.indexOf(garland) + 1) % modes.length] })}>гирлянда: {modeLabels[garland]}</button>
       <Countdown />

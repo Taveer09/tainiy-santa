@@ -19,6 +19,14 @@ export async function browserSmoke(origin, tokens) {
     await guest.goto(origin + "/join#token=" + tokens[0]);
     await expect(guest.getByRole("main").getByRole("alert")).toContainText("уже использована");
     await guest.close();
+    const themeSwitch = phone.getByRole("button", { name: "Светлая тема" });
+    await themeSwitch.click();
+    await expect(themeSwitch).toHaveAttribute("aria-pressed", "true");
+    await expect(phone.locator("html")).toHaveCSS("color-scheme", "light");
+    await phone.reload();
+    await expect(themeSwitch).toHaveAttribute("aria-pressed", "true");
+    await expect(phone.locator("html")).toHaveCSS("color-scheme", "light");
+    await expect(desktop.locator("html")).toHaveCSS("color-scheme", "dark");
     if (process.env.SANTA_SCREENSHOTS) {
       await phone.screenshot({ path: process.env.SANTA_SCREENSHOTS + "/mobile.png", fullPage: true });
       await desktop.screenshot({ path: process.env.SANTA_SCREENSHOTS + "/desktop.png", fullPage: true });
@@ -42,6 +50,9 @@ export async function browserSmoke(origin, tokens) {
     await expect(desktop.getByText("Подойдёт любая фантастика.")).toBeVisible();
     await phone.reload();
     await expect(phone.locator(".envelopes")).toBeVisible();
+    await themeSwitch.click();
+    await expect(themeSwitch).toHaveAttribute("aria-pressed", "false");
+    await expect(phone.locator("html")).toHaveCSS("color-scheme", "dark");
   } finally {
     await browser.close();
   }
