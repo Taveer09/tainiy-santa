@@ -3,7 +3,8 @@ import { chromium, expect } from "@playwright/test";
 export async function browserSmoke(origin, tokens) {
   const browser = await chromium.launch({ executablePath: process.env.SANTA_CHROMIUM });
   try {
-    const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    const phoneContext = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    const phone = await phoneContext.newPage();
     const desktop = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     const warmup = await browser.newPage();
     await warmup.goto(origin + "/join");
@@ -112,6 +113,8 @@ export async function browserSmoke(origin, tokens) {
     await expect.poll(() => horrorAudio.evaluate(player => player.paused)).toBe(true);
     for (let count = 0; count < 8; count++) await nextTrack.click();
     await expect(html).not.toHaveAttribute("data-horror", "on");
+    const { roomsBrowser } = await import("./rooms-browser.mjs");
+    await roomsBrowser(origin, browser, phone);
   } finally {
     await browser.close();
   }

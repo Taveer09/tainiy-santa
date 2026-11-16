@@ -3,6 +3,7 @@ import { Caveat, Handjet, JetBrains_Mono } from "next/font/google";
 import { Snow, StatusLine } from "./scene";
 import { Vinyl } from "./vinyl";
 import "./style.css";
+import "./rooms/rooms.css";
 import "./horror.css";
 
 const mono = JetBrains_Mono({ subsets: ["latin", "cyrillic"], variable: "--font-mono" });

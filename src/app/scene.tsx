@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 
 /* Effects preference: snow, twinkling and motion can be switched off from the footer. */
@@ -250,6 +251,7 @@ const greeting = `%c
  Имя автора анонимного вопроса получателю не отправляется.`;
 
 export function StatusLine() {
+  const inRooms = usePathname().startsWith("/rooms");
   const { fx, garland, theme } = useSettings();
   useEffect(() => {
     if (greeted) return;
@@ -262,7 +264,7 @@ export function StatusLine() {
       <button type="button" className="switch" aria-pressed={theme === "light"} onClick={() => write({ theme: theme === "light" ? "dark" : "light" })}>Светлая тема</button>
       <button type="button" className="switch" onClick={() => write({ fx: !fx })}>эффекты: {fx ? "вкл" : "выкл"}</button>
       <button type="button" className="switch" disabled={!fx} onClick={() => write({ garland: modes[(modes.indexOf(garland) + 1) % modes.length] })}>гирлянда: {modeLabels[garland]}</button>
-      <Countdown />
+      {!inRooms && <Countdown />}
     </div>
   </footer>;
 }
