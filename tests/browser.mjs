@@ -5,12 +5,16 @@ export async function browserSmoke(origin, tokens) {
   try {
     const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
     const desktop = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-    await Promise.all([phone, desktop].map(async (page, index) => {
+    const warmup = await browser.newPage();
+    await warmup.goto(origin + "/join");
+    await expect(warmup.getByText("Открой личную ссылку от организатора.", { exact: true })).toBeVisible();
+    await warmup.close();
+    for (const [index, page] of [phone, desktop].entries()) {
       await page.goto(origin + "/join#token=" + tokens[index]);
       await expect(page.locator(".envelopes")).toBeVisible();
       await expect(page.locator(".envelope")).toHaveCount(3);
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    }));
+    }
     await phone.goto(origin + "/join#token=" + tokens[0]);
     await expect(phone.locator(".envelopes")).toBeVisible();
     await phone.goto(origin + "/join");
@@ -56,7 +60,7 @@ export async function browserSmoke(origin, tokens) {
 
     const music = phone.getByRole("button", { name: "Музыка", exact: true });
     const nextTrack = phone.getByRole("button", { name: "Следующая песня" });
-    const audio = phone.locator(".vinyl > audio");
+    const audio = phone.locator(".vinyl > audio:not([data-horror-audio])");
     await expect(audio).toHaveAttribute("src", "/music/jingle-bells.mp3");
     await music.click();
     await expect(music).toHaveAttribute("aria-pressed", "true");
@@ -74,32 +78,40 @@ export async function browserSmoke(origin, tokens) {
     await expect.poll(() => audio.evaluate(player => player.currentTime)).toBeGreaterThan(0);
     await nextTrack.click();
     await expect(audio).toHaveAttribute("src", "/music/jingle-bells.mp3");
-    await phone.close();
     await desktop.close();
-
-    const horrorPage = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-    await horrorPage.goto(origin);
-    await expect(horrorPage.locator("html")).toHaveAttribute("data-fx", "on");
-    const record = horrorPage.getByRole("button", { name: "Музыка", exact: true });
-    const skip = horrorPage.getByRole("button", { name: "Следующая песня" });
-    const horror = horrorPage.locator("dialog.horror");
-    await record.click();
-    await expect(record).toHaveAttribute("aria-pressed", "true");
-    await horrorPage.evaluate(() => { Math.random = () => 0; });
-    for (let count = 0; count < 7; count++) await skip.click();
-    await expect(horror).not.toBeVisible();
-    await skip.click();
-    await expect(horror).toBeVisible();
-    await expect.poll(() => horror.locator("audio").evaluate(player => player.currentTime)).toBeGreaterThan(0);
+    await expect(music).toHaveAttribute("aria-pressed", "true");
+    await music.click();
+    await expect(music).toHaveAttribute("aria-pressed", "false");
+    await phone.reload();
+    await expect(phone.locator(".envelopes")).toBeVisible();
+    await themeSwitch.click();
+    const html = phone.locator("html");
+    const horrorAudio = phone.locator("[data-horror-audio]");
+    await expect(html).toHaveCSS("color-scheme", "light");
+    await music.click();
+    await expect(music).toHaveAttribute("aria-pressed", "true");
+    // A 12% roll succeeds with the new 15% threshold but failed with the old 8%.
+    await phone.evaluate(() => { Math.random = () => .12; });
+    for (let count = 0; count < 7; count++) await nextTrack.click();
+    await expect(html).not.toHaveAttribute("data-horror", "on");
+    await nextTrack.click();
+    await expect(html).toHaveAttribute("data-horror", "on");
+    await expect(phone.locator(".envelopes")).toBeVisible();
+    await expect(phone.getByRole("dialog")).toHaveCount(0);
+    await expect.poll(() => horrorAudio.evaluate(player => player.currentTime)).toBeGreaterThan(0);
     if (process.env.SANTA_SCREENSHOTS) {
-      await horrorPage.screenshot({ path: process.env.SANTA_SCREENSHOTS + "/horror.png" });
+      await phone.screenshot({ path: process.env.SANTA_SCREENSHOTS + "/horror.png" });
     }
-    await expect(horror).not.toBeVisible({ timeout: 10_000 });
-    await expect(record).toHaveAttribute("aria-pressed", "true");
-    await expect.poll(() => horror.locator("audio").evaluate(player => player.paused)).toBe(true);
-    await expect(skip).toBeFocused();
-    for (let count = 0; count < 8; count++) await skip.click();
-    await expect(horror).not.toBeVisible();
+    await phone.getByRole("button", { name: "Мой вишлист" }).click();
+    await expect(phone.getByRole("heading", { name: "Мой вишлист" })).toBeVisible();
+    await expect(html).toHaveAttribute("data-horror", "on");
+    await expect(html).not.toHaveAttribute("data-horror", "on", { timeout: 10_000 });
+    await expect(html).toHaveCSS("color-scheme", "light");
+    await expect(phone.getByRole("heading", { name: "Мой вишлист" })).toBeVisible();
+    await expect.poll(() => audio.evaluate(player => player.currentTime)).toBeGreaterThan(0);
+    await expect.poll(() => horrorAudio.evaluate(player => player.paused)).toBe(true);
+    for (let count = 0; count < 8; count++) await nextTrack.click();
+    await expect(html).not.toHaveAttribute("data-horror", "on");
   } finally {
     await browser.close();
   }

@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Sprite, motionOn } from "./scene";
-import "./horror.css";
 
 const tracks = [
   { id: "jingle-bells", name: "Jingle Bells" },
@@ -13,7 +12,7 @@ const horrorSeenKey = "santa:horror:seen";
 const horrorDuration = 7_000;
 const switchWindow = 15_000;
 const switchThreshold = 8;
-const horrorChance = .08;
+const horrorChance = .15;
 const trackSource = (index: number) => `/music/${tracks[index].id}.mp3`;
 
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
@@ -24,9 +23,9 @@ const recall = (key: string) => { try { return (key.endsWith(":at") ? sessionSto
 export function Vinyl() {
   const audio = useRef<HTMLAudioElement>(null);
   const horrorAudio = useRef<HTMLAudioElement>(null);
-  const horrorDialog = useRef<HTMLDialogElement>(null);
-  const horrorTimer = useRef<number | undefined>(undefined);
-  const restorePlayback = useRef(false);
+  const horrorSession = useRef<{ timer: number; resume: boolean } | null>(null);
+  const [haunted, setHaunted] = useState(false);
+  const [horrorAt, setHorrorAt] = useState(0);
   const switchTimes = useRef<number[]>([]);
   const horrorSeen = useRef(false);
   const [track, setTrack] = useState(0);
@@ -73,23 +72,46 @@ export function Vinyl() {
     return release;
   }, []);
 
-  useEffect(() => {
-    const dialog = horrorDialog.current;
-    const player = horrorAudio.current;
-    const closeOnHide = () => { if (document.hidden && dialog?.open) dialog.close(); };
-    document.addEventListener("visibilitychange", closeOnHide);
-    return () => {
-      document.removeEventListener("visibilitychange", closeOnHide);
-      window.clearTimeout(horrorTimer.current);
-      player?.pause();
-    };
+  const finishHorror = useCallback((keepPlaying = true) => {
+    const session = horrorSession.current;
+    if (!session) return;
+
+    horrorSession.current = null;
+    window.clearTimeout(session.timer);
+    horrorAudio.current?.pause();
+    delete document.documentElement.dataset.horror;
+    setHaunted(false);
+
+    const player = audio.current;
+    if (keepPlaying && session.resume && player) {
+      void player.play().catch(() => setPlaying(!player.paused));
+    } else if (!keepPlaying) {
+      store("santa:music", "off");
+    }
   }, []);
 
+  useEffect(() => {
+    const sound = horrorAudio.current;
+    const closeOnHide = () => { if (document.hidden) finishHorror(); };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (!event.defaultPrevented && event.key === "Escape") finishHorror();
+    };
+    document.addEventListener("visibilitychange", closeOnHide);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("visibilitychange", closeOnHide);
+      document.removeEventListener("keydown", closeOnEscape);
+      if (horrorSession.current) window.clearTimeout(horrorSession.current.timer);
+      horrorSession.current = null;
+      sound?.pause();
+      delete document.documentElement.dataset.horror;
+    };
+  }, [finishHorror]);
+
   function startHorror(resume: boolean) {
-    const dialog = horrorDialog.current;
     const sound = horrorAudio.current;
     const player = audio.current;
-    if (!dialog || !sound || !player || !motionOn() || horrorSeen.current) return false;
+    if (!sound || !player || !motionOn() || horrorSeen.current) return false;
     try {
       if (sessionStorage.getItem(horrorSeenKey)) return false;
     } catch { /* fall back to the in-page flag */ }
@@ -100,27 +122,23 @@ export function Vinyl() {
 
     horrorSeen.current = true;
     try { sessionStorage.setItem(horrorSeenKey, "1"); } catch { /* storage is optional */ }
-    restorePlayback.current = resume;
     sound.volume = player.volume;
     sound.currentTime = 0;
-    dialog.showModal();
+    horrorSession.current = { resume, timer: window.setTimeout(finishHorror, horrorDuration) };
+    document.documentElement.dataset.horror = "on";
+    setHorrorAt(0);
+    setHaunted(true);
     void sound.play().catch(() => undefined);
-    horrorTimer.current = window.setTimeout(() => dialog.close(), horrorDuration);
     return true;
-  }
-
-  function finishHorror() {
-    window.clearTimeout(horrorTimer.current);
-    horrorAudio.current?.pause();
-    const player = audio.current;
-    const resume = restorePlayback.current;
-    restorePlayback.current = false;
-    if (resume && player) void player.play().catch(() => setPlaying(!player.paused));
   }
 
   function nextTrack() {
     const player = audio.current;
-    if (!player || horrorDialog.current?.open) return;
+    if (!player) return;
+    if (horrorSession.current) {
+      finishHorror();
+      return;
+    }
     pendingResume.current?.();
     const resume = !player.paused;
     const next = (track + 1) % tracks.length;
@@ -134,7 +152,10 @@ export function Vinyl() {
     if (!startHorror(resume) && resume) player.play().catch(() => setPlaying(!player.paused));
   }
 
-  return <div className="vinyl" data-playing={playing || undefined}>
+  const audible = haunted || playing;
+  return <div className="vinyl" data-playing={audible || undefined}>
+    <audio ref={horrorAudio} data-horror-audio src="/music/vsevse-horror.mp3" preload="none"
+      onTimeUpdate={event => setHorrorAt(Math.floor(event.currentTarget.currentTime))} />
     <audio ref={audio} src={trackSource(0)} loop preload="none"
       onPlay={() => { setPlaying(true); store("santa:music", "on"); }}
       onPause={() => setPlaying(false)}
@@ -147,20 +168,28 @@ export function Vinyl() {
       }} />
     <div className="now">
       <span className="bars" aria-hidden="true"><i /><i /><i /></span>
-      <span className="track"><span aria-live="polite">{tracks[track].name}</span> <span className="time">{clock(at)}{length ? " / " + clock(length) : ""}</span></span>
+      <span className="track">
+        <span aria-live="polite">{haunted ? "VseVse · Horror" : tracks[track].name}</span>{" "}
+        <span className="time">{haunted ? `${clock(horrorAt)} / 0:07` : clock(at) + (length ? " / " + clock(length) : "")}</span>
+      </span>
       <label><span className="sr">Громкость</span><input type="range" min="0" max="1" step="0.05" value={volume} onChange={event => {
         const next = Number(event.target.value);
         setVolume(next);
         store("santa:music:volume", String(next));
         if (audio.current) audio.current.volume = next;
+        if (horrorAudio.current) horrorAudio.current.volume = next;
       }} /></label>
     </div>
     <button type="button" className="next-track" aria-label="Следующая песня" title="Следующая песня" onClick={nextTrack}>
       <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3 2.5v11L11 8zM12 2.5h2v11h-2z" /></svg>
     </button>
-    <button type="button" className="disc" aria-pressed={playing} aria-label="Музыка" title={playing ? "Пауза" : "Включить музыку"} onClick={() => {
+    <button type="button" className="disc" aria-pressed={audible} aria-label="Музыка" title={audible ? "Пауза" : "Включить музыку"} onClick={() => {
       const player = audio.current;
       if (!player) return;
+      if (horrorSession.current) {
+        finishHorror(false);
+        return;
+      }
       pendingResume.current?.();
       if (player.paused) player.play().catch(() => undefined);
       else {
@@ -173,20 +202,5 @@ export function Vinyl() {
       <span className="arm" aria-hidden="true" />
       <svg className="glyph" viewBox="0 0 12 12" aria-hidden="true"><path className="play" d="M3 1.5v9l8-4.5z" /><path className="pause" d="M2.5 1.5h2.5v9h-2.5zM7 1.5h2.5v9h-2.5z" /></svg>
     </button>
-    <dialog ref={horrorDialog} className="horror" aria-labelledby="horror-title" onClose={finishHorror}>
-      <audio ref={horrorAudio} src="/music/vsevse-horror.mp3" preload="none" />
-      <div className="horror-feed">
-        <div className="horror-top"><strong>Канал 666</strong><span>Ночной эфир</span></div>
-        <div className="horror-screen">
-          <div className="horror-eye" aria-hidden="true" />
-          <h2 id="horror-title" className="horror-title">Кто-то ещё слушает</h2>
-        </div>
-        <div className="horror-progress" aria-hidden="true" />
-        <div className="horror-bottom">
-          <span>VseVse · Horror</span>
-          <button type="button" onClick={() => horrorDialog.current?.close()}>Выйти из эфира</button>
-        </div>
-      </div>
-    </dialog>
   </div>;
 }

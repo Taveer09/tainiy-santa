@@ -120,3 +120,7 @@ cases/secret-santa/          original plan and tasks
 ## Deployment
 
 Step by step — Supabase, roles, Vercel, separate Preview and Production, sending out links and closing the event — in [docs/RUNBOOK.md](docs/RUNBOOK.md) (in Russian).
+
+## Audio credits
+
+Channel 666 uses an edited excerpt of **bong1.wav** from [Metal Impact Sounds by Brian MacIntosh (BMacZero)](https://opengameart.org/content/metal-impact-sounds), released under [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
