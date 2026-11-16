@@ -1,51 +1,30 @@
-# Тайный Санта 🎅
+<p align="center">
+  <img src="docs/banner.svg" alt="Secret Santa" width="100%">
+</p>
 
-Закрытый сайт «Тайного Санты» для одного класса: 14 участников входят по личным приглашениям, ведут вишлисты и задают друг другу анонимные вопросы о подарках. Жеребьёвка проходит очно, а её результаты на сайте не хранятся.
+A private Secret Santa site. Everyone gets a personal invite link, keeps a wishlist and can anonymously ask anyone else what they'd like as a gift. The draw itself happens offline: the site never knows who is giving to whom.
 
-Оформление — «зимняя почта»: тёмно-синий фон, тёплый свет, конверты. Интерфейс рассчитан в первую очередь на телефон.
+**Next.js 16 · React 19 · Postgres · Zod** — deployed on Vercel Hobby with Supabase Free.
 
-## Возможности
+---
 
-- **Вход по приглашению.** Организатор рассылает личные ссылки вида `/join#token=…`. Ссылка одноразовая и действует 7 дней. После входа выдаётся сессия на 30 дней.
-- **Класс.** Конверты всех участников и их вишлисты.
-- **Мой вишлист.** До 12 идей подарков (название, ссылка, заметка), поле «Что лучше не дарить» и флажок «Сюрприз тоже ок».
-- **Почта.** Анонимный вопрос любому однокласснику. Получатель видит «Анонимный Санта» и может ответить, автор читает ответ во входящих и отправленных.
-- **Закрытие события.** Одна команда в день обмена закрывает доступ и отзывает все приглашения и сессии.
+## How it works
 
-## Стек
+**The organizer** seeds the participants with one command and gets a personal link for each. Links are sent out in private messages.
 
-- [Next.js 16](https://nextjs.org/) (App Router) + React 19 + TypeScript
-- PostgreSQL через [Postgres.js](https://github.com/porsager/postgres) (в продакшене — Supabase)
-- [Zod](https://zod.dev/) для валидации входных данных
-- Тесты: [PGlite](https://pglite.dev/) (Postgres в памяти) + [Playwright](https://playwright.dev/)
-- Хостинг: Vercel Hobby + Supabase Free
+**A participant** opens their link and lands in a winter-mail themed app with three sections:
 
-## Структура
+| Section | What's inside |
+| --- | --- |
+| **Class** | One envelope per participant, each holding their wishlist |
+| **My wishlist** | Up to 12 ideas (title, link, note), a "please don't gift" field and a "surprises welcome" toggle |
+| **Mail** | Anonymous questions and replies. The recipient sees "Anonymous Santa", never the sender's name |
 
-```
-src/
-  app/
-    page.tsx              # Основное приложение: «Класс», «Мой вишлист», «Почта»
-    join/page.tsx         # Экран входа по приглашению
-    api/[...path]/route.ts# Весь HTTP API в одном обработчике
-    request.ts            # Клиентская обёртка над fetch
-    style.css
-  contracts.ts            # Zod-схемы и типы DTO
-  server/
-    db.ts                 # Подключение к Postgres
-    token.ts              # Генерация и хеширование токенов
-db/schema.sql             # Схема `santa` (идемпотентная миграция)
-scripts/class.mjs         # CLI организатора
-tests/
-  integration.mjs         # Сквозной HTTP-тест на временной БД
-  browser.mjs             # Браузерный сценарий (390 и 1440 px)
-docs/RUNBOOK.md           # Инструкция по публикации и закрытию
-cases/secret-santa/       # Исходный план и разбивка на задачи
-```
+**On exchange day** one command closes the event: every invite and session is revoked and no data is served anymore.
 
-## Быстрый старт
+## Getting started
 
-Нужен Node.js 20+.
+Requires Node.js 20+. Tests need no external database: they spin up an in-memory Postgres (PGlite) and a dev server on `127.0.0.1:3387`.
 
 ```bash
 npm ci
@@ -53,73 +32,91 @@ npm run typecheck
 npm run test:integration
 ```
 
-Интеграционный тест сам поднимает Postgres в памяти (PGlite) и dev-сервер Next.js на `127.0.0.1:3387`, создаёт трёх вымышленных участников и проходит весь сценарий. Внешняя база не нужна.
-
-Браузерный тест:
+Browser flow at 390 px and 1440 px:
 
 ```bash
 npx playwright install chromium --only-shell
 npm run test:e2e
 ```
 
-### Локальная разработка с настоящей базой
+<details>
+<summary><b>Running locally against a real database</b></summary>
 
-1. Скопируйте `.env.example` в `.env.local` и заполните переменные (см. ниже).
-2. Примените схему: `npm run class -- migrate`.
-3. Создайте участников и приглашения: `npm run --silent class -- seed names.json`.
-4. Запустите `npm run dev` и откройте полученную ссылку.
+1. Copy `.env.example` to `.env.local` and fill in the variables.
+2. Apply the schema: `npm run class -- migrate`.
+3. Seed participants: `npm run --silent class -- seed names.json`.
+4. Run `npm run dev` and open any of the generated links.
 
-## Переменные окружения
+</details>
 
-| Переменная | Где нужна | Назначение |
+### Environment variables
+
+| Variable | Used by | Purpose |
 | --- | --- | --- |
-| `DATABASE_URL` | Приложение | Подключение с правами ограниченной роли (в Supabase — через transaction pooler) |
-| `ADMIN_DATABASE_URL` | CLI | Подключение с правами администратора для миграций и команд организатора |
-| `SITE_ORIGIN` | Приложение, CLI | Разрешённый Origin для изменяющих запросов и базовый адрес ссылок-приглашений. По умолчанию `http://localhost:3000` |
+| `DATABASE_URL` | App | Connection as a restricted role. On Supabase, use the transaction pooler |
+| `ADMIN_DATABASE_URL` | CLI | Admin connection for migrations and organizer commands |
+| `SITE_ORIGIN` | App, CLI | The only Origin allowed to make changes, and the base URL for invite links. Defaults to `http://localhost:3000` |
 
-## CLI организатора
+## Organizer CLI
 
-Все команды используют `ADMIN_DATABASE_URL`.
+All commands connect through `ADMIN_DATABASE_URL`.
 
-| Команда | Что делает |
-| --- | --- |
-| `npm run class -- migrate` | Применяет `db/schema.sql` |
-| `npm run class -- grant ROLE` | Выдаёт ограниченной роли минимальные права на схему `santa` |
-| `npm run --silent class -- seed names.json` | Создаёт 14 участников (JSON-массив имён, 1–50 символов) и печатает JSON со ссылками. Работает только на пустой открытой базе |
-| `npm run class -- reissue UUID` | Выпускает участнику новую ссылку, старые сессии сохраняются |
-| `npm run class -- reissue UUID --revoke` | Аварийный перевыпуск с отзывом прежних приглашений и сессий |
-| `npm run class -- close --confirm` | Закрывает событие и отзывает все приглашения и сессии |
+```bash
+npm run class -- migrate                         # apply db/schema.sql
+npm run class -- grant santa_app                 # give the app role minimal privileges
+npm run --silent class -- seed names.json        # create participants, print JSON with links
+npm run class -- reissue <UUID>                  # new link, existing sessions stay
+npm run class -- reissue <UUID> --revoke         # new link, everything old revoked
+npm run class -- close --confirm                 # close the event
+```
 
-Ссылки — секрет. Сохраняйте их вне репозитория с ограниченными правами (`umask 077`) и рассылайте в личные сообщения.
+`seed` expects a JSON array of exactly 14 names (1–50 characters each) and only runs on an empty database. Treat the links as secrets: keep the file outside the repo (`umask 077`) and delete it once they're sent.
 
 ## API
 
-Все ответы с данными отдаются с `Cache-Control: private, no-store`. Запросы, кроме `GET`, должны прийти с разрешённого `Origin`.
+A single handler in `src/app/api/[...path]/route.ts`. Every response is `Cache-Control: private, no-store`; state-changing requests must come from the allowed `Origin`.
 
-| Метод и путь | Описание |
+| Request | Response |
 | --- | --- |
-| `POST /api/session` | `{token}` → cookie сессии и `204`. Любой невалидный токен даёт `401` |
-| `DELETE /api/session` | Выход: отзыв сессии и очистка cookie |
-| `GET /api/class` | Текущий участник и список класса с датами обновления вишлистов |
-| `GET /api/class/:id` | Профиль и вишлист участника |
-| `GET /api/me/wishlist` | Свой вишлист |
-| `PUT /api/me/wishlist` | Сохранение `{items, avoid, surprise, version}`. Если версия устарела, `409` |
-| `GET /api/threads` | Свои входящие и исходящие переписки |
-| `POST /api/threads` | `{recipientId, body}` + заголовок `Idempotency-Key` → новый тред. Не более 5 новых тредов в сутки (`429`) |
-| `GET /api/threads/:id` | Сообщения треда (`mine: true/false`). Посторонним — `404` |
-| `POST /api/threads/:id/messages` | `{body}` + `Idempotency-Key` → ответ в треде |
+| `POST /api/session` `{token}` | Session cookie and `204`. Any invalid token gets the same `401` |
+| `DELETE /api/session` | Sign out: session revoked, cookie cleared |
+| `GET /api/class` | Current participant and the full list |
+| `GET /api/class/:id` | Someone's wishlist |
+| `GET /api/me/wishlist` | Your own wishlist |
+| `PUT /api/me/wishlist` `{items, avoid, surprise, version}` | Save. A stale version returns `409` |
+| `GET /api/threads` | Your inbox and sent questions |
+| `POST /api/threads` `{recipientId, body}` | New question. Up to 5 per day, then `429` |
+| `GET /api/threads/:id` | A conversation. Anyone outside it gets `404` |
+| `POST /api/threads/:id/messages` `{body}` | Reply in a conversation |
 
-Лимиты: до 12 идей в списке, название до 120 символов, заметка до 300, «не дарить» и сообщение до 500 символов. В ссылках допускаются только `http(s)`.
+Sending questions and replies requires an `Idempotency-Key` header with a UUID, so a retried request never creates a duplicate.
 
-## Безопасность и приватность
+**Limits:** 12 ideas per list · title up to 120 characters · note up to 300 · "don't gift" and messages up to 500 · links must be `http(s)`.
 
-- Токены приглашений и сессий криптографически случайные, в базе хранится только их SHA-256.
-- Погашение приглашения и создание сессии выполняются одним атомарным запросом, так что повторное или одновременное использование ссылки даёт одну сессию.
-- Cookie `santa_session`: `HttpOnly`, `SameSite=Lax`, `Secure` в продакшене.
-- Получатель вопроса не видит ID и имени автора ни в API, ни в HTML. Это проверяет интеграционный тест.
-- Организатор с прямым доступом к базе технически может установить авторство вопросов.
-- После закрытия события любые запросы возвращают `401`, даже с действующей сессией.
+## Privacy
 
-## Публикация
+- The database stores only SHA-256 hashes of invite and session tokens; the tokens themselves stay with participants.
+- Invite links are single-use and expire after 7 days. Redeeming a link and creating the session is one query, so two simultaneous sign-ins with the same link produce one session.
+- The `santa_session` cookie is `HttpOnly`, `SameSite=Lax` and `Secure` in production. Sessions last 30 days.
+- The recipient of a question never sees the sender's name or ID — not in the API, not in the HTML. The integration test checks this.
+- An organizer with direct database access can technically find out who asked.
+- Once the event is closed, every request gets `401`, even with a valid session.
 
-Пошаговая инструкция для Vercel и Supabase, включая раздельные Preview/Production базы, выдачу ссылок и закрытие, — в [docs/RUNBOOK.md](docs/RUNBOOK.md).
+## Project structure
+
+```
+src/app/page.tsx             Class, My wishlist, Mail
+src/app/join/page.tsx        sign-in from an invite
+src/app/api/[...path]/       the whole HTTP API
+src/contracts.ts             Zod schemas and types
+src/server/                  database connection, tokens
+db/schema.sql                the santa schema
+scripts/class.mjs            organizer CLI
+tests/                       integration and browser tests
+docs/RUNBOOK.md              deployment and shutdown
+cases/secret-santa/          original plan and tasks
+```
+
+## Deployment
+
+Step by step — Supabase, roles, Vercel, separate Preview and Production, sending out links and closing the event — in [docs/RUNBOOK.md](docs/RUNBOOK.md) (in Russian).
