@@ -7,11 +7,18 @@ export async function browserSmoke(origin, tokens) {
     const desktop = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     await Promise.all([phone, desktop].map(async (page, index) => {
       await page.goto(origin + "/join#token=" + tokens[index]);
-      await page.getByRole("button", { name: "Войти в почту" }).click();
-      await expect(page.getByRole("heading", { name: "Письма с желаниями" })).toBeVisible();
+      await expect(page.locator(".envelopes")).toBeVisible();
       await expect(page.locator(".envelope")).toHaveCount(3);
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     }));
+    await phone.goto(origin + "/join#token=" + tokens[0]);
+    await expect(phone.locator(".envelopes")).toBeVisible();
+    await phone.goto(origin + "/join");
+    await expect(phone.locator(".envelopes")).toBeVisible();
+    const guest = await browser.newPage();
+    await guest.goto(origin + "/join#token=" + tokens[0]);
+    await expect(guest.getByRole("main").getByRole("alert")).toContainText("уже использована");
+    await guest.close();
     if (process.env.SANTA_SCREENSHOTS) {
       await phone.screenshot({ path: process.env.SANTA_SCREENSHOTS + "/mobile.png", fullPage: true });
       await desktop.screenshot({ path: process.env.SANTA_SCREENSHOTS + "/desktop.png", fullPage: true });
@@ -34,7 +41,7 @@ export async function browserSmoke(origin, tokens) {
     await desktop.getByRole("button", { name: /Аня/ }).click();
     await expect(desktop.getByText("Подойдёт любая фантастика.")).toBeVisible();
     await phone.reload();
-    await expect(phone.getByRole("heading", { name: "Письма с желаниями" })).toBeVisible();
+    await expect(phone.locator(".envelopes")).toBeVisible();
   } finally {
     await browser.close();
   }
