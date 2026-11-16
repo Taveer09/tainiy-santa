@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./style.css";
+import Snowfall from "./snowfall";
 
 export const metadata: Metadata = {
   title: "Тайный Санта · НИШ",
@@ -9,5 +10,5 @@ export const metadata: Metadata = {
 };
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return <html lang="ru"><body>{children}</body></html>;
+  return <html lang="ru"><body><Snowfall />{children}</body></html>;
 }
