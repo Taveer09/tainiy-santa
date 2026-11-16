@@ -1,56 +1,39 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 420" width="1280" height="420" role="img" aria-labelledby="t d">
-  <title id="t">Тайный Санта</title>
-  <desc id="d">Конверт с сургучной печатью и почтовым штемпелем на тёмно-синем фоне</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 400" width="1280" height="400" role="img" aria-labelledby="t d">
+  <title id="t">Secret Santa</title>
+  <desc id="d">Terminal-style banner: SECRET SANTA in outlined block letters and a shell prompt</desc>
   <defs>
-    <radialGradient id="glow" cx="78%" cy="42%" r="55%">
-      <stop offset="0" stop-color="#f4cb85" stop-opacity=".16"/>
-      <stop offset="1" stop-color="#f4cb85" stop-opacity="0"/>
-    </radialGradient>
-    <filter id="lift" x="-20%" y="-20%" width="140%" height="150%">
-      <feDropShadow dx="0" dy="18" stdDeviation="18" flood-color="#04101a" flood-opacity=".55"/>
-    </filter>
-    <g id="flake" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">
-      <path d="M0-26V26M-22.5-13 22.5 13M-22.5 13 22.5-13"/>
-      <path d="M-6-20 0-14 6-20M-6 20 0 14 6 20M-20.5-4-12-7-14.5-15.5M20.5 4 12 7 14.5 15.5M-20.5 4-12 7-14.5 15.5M20.5-4 12-7 14.5-15.5"/>
-    </g>
+    <style>
+      .mono { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, "Courier New", monospace; }
+      .big  { font-size: 132px; font-weight: 800; letter-spacing: 6px; }
+    </style>
   </defs>
 
-  <rect width="1280" height="420" fill="#10202e"/>
-  <rect width="1280" height="420" fill="url(#glow)"/>
+  <rect width="1280" height="400" fill="#0b0d0c"/>
 
-  <!-- редкий снег -->
-  <g fill="#bed0d4" opacity=".35">
-    <circle cx="612" cy="54" r="2"/><circle cx="702" cy="132" r="1.5"/><circle cx="1184" cy="70" r="2.5"/>
-    <circle cx="1226" cy="300" r="1.5"/><circle cx="848" cy="372" r="2"/><circle cx="560" cy="318" r="1.5"/>
-    <circle cx="1040" cy="38" r="1.5"/><circle cx="660" cy="214" r="2"/>
+  <!-- wordmark: two offset outlines behind a solid fill -->
+  <g class="mono big" text-anchor="middle">
+    <text x="652" y="176" fill="none" stroke="#f2c14e" stroke-width="2" opacity=".35">SECRET SANTA</text>
+    <text x="646" y="170" fill="none" stroke="#f2c14e" stroke-width="2" opacity=".7">SECRET SANTA</text>
+    <text x="640" y="164" fill="#f2c14e">SECRET SANTA</text>
   </g>
 
-  <!-- заголовок -->
-  <text x="88" y="196" fill="#f8ead5" font-family="Georgia, 'Times New Roman', serif" font-size="96" letter-spacing="-3.5">Тайный Санта</text>
-  <text x="92" y="252" fill="#bed0d4" font-family="'Atkinson Hyperlegible Next', 'Segoe UI', system-ui, sans-serif" font-size="26">Новогодняя почта для одного класса:</text>
-  <text x="92" y="288" fill="#bed0d4" font-family="'Atkinson Hyperlegible Next', 'Segoe UI', system-ui, sans-serif" font-size="26">вишлисты и анонимные вопросы о подарках</text>
-  <rect x="92" y="326" width="56" height="3" fill="#f4cb85"/>
-
-  <!-- конверт -->
-  <g transform="translate(968 220) rotate(-6)" filter="url(#lift)">
-    <rect x="-190" y="-118" width="380" height="236" rx="4" fill="#f4e3c6" stroke="#d6b78a" stroke-width="2"/>
-    <path d="M-190 118 0 6 190 118" fill="none" stroke="#d6b78a" stroke-width="2"/>
-    <path d="M-189-117H189L0 14Z" fill="#e6ceaa" stroke="#d6b78a" stroke-width="2" stroke-linejoin="round"/>
-    <!-- сургуч -->
-    <g transform="translate(0 12)">
-      <path d="M0-30C12-31 26-22 29-8 33 8 22 27 4 30-14 33-30 20-30 2-31-15-15-29 0-30Z" fill="#8d3d41"/>
-      <circle r="18" fill="none" stroke="#6f2d32" stroke-width="2"/>
-      <path d="M0-10 2.6-2.6 10 0 2.6 2.6 0 10-2.6 2.6-10 0-2.6-2.6Z" fill="#ffe7b2"/>
+  <!-- ribbon: a red line tied with a bow, gift-wrap instead of a divider -->
+  <g transform="translate(640 228)">
+    <path d="M-560 0H-30M30 0H560" stroke="#d6453d" stroke-width="3"/>
+    <path d="M-570-10V10M570-10V10" stroke="#f2c14e" stroke-width="3"/>
+    <g fill="none" stroke="#d6453d" stroke-width="3" stroke-linejoin="round">
+      <path d="M0 0C-14-18-34-20-34-6-34 6-14 6 0 0Z"/>
+      <path d="M0 0C14-18 34-20 34-6 34 6 14 6 0 0Z"/>
+      <path d="M-3 2-16 22M3 2 16 22" stroke-linecap="round"/>
     </g>
-    <!-- адресные строки -->
-    <rect x="-150" y="64" width="150" height="5" rx="2.5" fill="#2e2831" opacity=".18"/>
-    <rect x="-150" y="82" width="104" height="5" rx="2.5" fill="#2e2831" opacity=".18"/>
+    <rect x="-5" y="-5" width="10" height="10" fill="#d6453d"/>
   </g>
 
-  <!-- штемпель -->
-  <g transform="translate(1166 112) rotate(11)" color="#f4cb85">
-    <rect x="-56" y="-56" width="112" height="112" fill="#10202e" stroke="#f4cb85" stroke-width="3" stroke-dasharray="9 7"/>
-    <rect x="-66" y="-66" width="132" height="132" fill="none" stroke="#f4cb85" stroke-width="1.5"/>
-    <use href="#flake"/>
+  <!-- prompt -->
+  <g class="mono" font-size="26">
+    <path d="M140 286V306M140 306V346H176" fill="none" stroke="#4fd06b" stroke-width="2.5"/>
+    <path d="M140 286H158" stroke="#4fd06b" stroke-width="2.5"/>
+    <text x="162" y="295" fill="#4fd06b">[<tspan fill="#e8e6df">wishlists</tspan>]──[<tspan fill="#e8e6df">anonymous mail</tspan>]──[<tspan fill="#f2c14e">no draws stored</tspan>]</text>
+    <text x="182" y="355" fill="#4fd06b">[~]──▶ <tspan fill="#6fd3e0">open your invite link</tspan> <tspan fill="#e8e6df">█<animate attributeName="fill-opacity" values="1;1;0;0" keyTimes="0;.5;.5;1" dur="1.1s" repeatCount="indefinite"/></tspan></text>
   </g>
 </svg>
