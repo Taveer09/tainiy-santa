@@ -312,12 +312,13 @@ textarea { min-height: 6.5rem; resize: vertical; }
 /* Footer: a knitted band, switches and the countdown */
 .statusline { margin-top: 3rem; background: var(--footer); }
 .knit { height: 27px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 9' shape-rendering='crispEdges'%3E%3Crect width='8' height='9' fill='%23a8322c'/%3E%3Cpath fill='%23f1e3c8' d='M0 0h8v1H0zM0 8h8v1H0zM3 2h1v1H3zM2 3h3v1H2zM1 4h5v1H1zM7 4h1v1H7zM2 5h3v1H2zM3 6h1v1H3z'/%3E%3C/svg%3E") center / 24px 27px repeat-x; }
-.statusline-in { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .9rem; padding: .35rem 4.75rem .6rem 0; color: var(--dim); font-size: .75rem; }
+.statusline-in { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .9rem; padding: .35rem 7rem .6rem 0; color: var(--dim); font-size: .75rem; }
 .switch { min-height: 36px; padding: .3rem 0; border: 0; background: none; color: var(--dim); font-size: inherit; text-decoration: underline dotted; text-underline-offset: .3em; }
 .countdown { font-variant-numeric: tabular-nums; }
 
 /* The record in the corner */
 .vinyl { position: fixed; z-index: 30; right: max(.75rem, env(safe-area-inset-right)); bottom: max(.75rem, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: .6rem; }
+.next-track { display: grid; flex: none; place-items: center; width: 44px; min-height: 44px; padding: 0; border-radius: 50%; color: var(--amber); }
 .disc { position: relative; flex: none; width: 3.5rem; height: 3.5rem; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: none; box-shadow: 0 12px 20px -8px rgba(0, 0, 0, .85); }
 .disc:active:not(:disabled) { transform: scale(.95); }
 .platter { position: absolute; inset: 0; border-radius: 50%; background: repeating-radial-gradient(circle, #1f1f24 0 1px, #0d0d10 1px 2.5px); box-shadow: inset 0 0 0 1px #3a3b42; animation: spin 1.8s linear infinite paused; }
@@ -330,7 +331,14 @@ textarea { min-height: 6.5rem; resize: vertical; }
 .arm::after { content: ""; position: absolute; top: 9%; left: 38%; width: 24%; height: 91%; border-bottom: .38rem solid var(--amber); border-radius: 2px; background: linear-gradient(90deg, #e1e4e8, #8d929a); }
 .glyph { position: absolute; inset: 0; width: 33%; height: 33%; margin: auto; padding: 8.5%; border-radius: 50%; background: var(--amber); fill: var(--amber-ink); transition: opacity 160ms, transform 160ms var(--ease); }
 .glyph .pause { display: none; }
-.now { display: none; }
+.now { display: flex; min-width: 0; align-items: center; gap: .5rem; padding: .4rem .55rem; border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); color: var(--ink); font-size: .72rem; visibility: hidden; opacity: 0; pointer-events: none; }
+.now .track { min-width: 0; overflow-wrap: anywhere; }
+.now .time { font-variant-numeric: tabular-nums; }
+.vinyl[data-playing] .now, .vinyl:hover .now, .vinyl:focus-within .now { visibility: visible; opacity: 1; pointer-events: auto; }
+@media (max-width: 759px) {
+  .vinyl { max-width: calc(100% - 1.5rem); }
+  .now label, .now .time, .now .bars { display: none; }
+}
 .vinyl[data-playing] .platter { animation-play-state: running; }
 .vinyl[data-playing] .arm { transform: rotate(23deg); }
 .vinyl[data-playing] .glyph { opacity: 0; transform: scale(.8); }
@@ -360,7 +368,7 @@ textarea { min-height: 6.5rem; resize: vertical; }
   .welcome .tree { font-size: 1.1rem; }
   .disc { width: 5.75rem; height: 5.75rem; }
   .vinyl { right: 1.25rem; bottom: 1.25rem; }
-  .statusline-in { padding-right: 7.5rem; }
+  .statusline-in { padding-right: 11rem; }
   .now { display: flex; align-items: center; gap: .65rem; padding: .45rem .7rem; border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); color: var(--dim); font-size: .72rem; white-space: nowrap; opacity: 0; transform: translateX(8px); pointer-events: none; transition: opacity 200ms, transform 200ms var(--ease); }
   .time { color: var(--ink); font-variant-numeric: tabular-nums; }
   .vinyl[data-playing] .now, .vinyl:hover .now, .vinyl:focus-within .now { opacity: 1; transform: none; pointer-events: auto; }

@@ -53,6 +53,27 @@ export async function browserSmoke(origin, tokens) {
     await themeSwitch.click();
     await expect(themeSwitch).toHaveAttribute("aria-pressed", "false");
     await expect(phone.locator("html")).toHaveCSS("color-scheme", "dark");
+
+    const music = phone.getByRole("button", { name: "Музыка", exact: true });
+    const nextTrack = phone.getByRole("button", { name: "Следующая песня" });
+    const audio = phone.locator(".vinyl audio");
+    await expect(audio).toHaveAttribute("src", "/music/jingle-bells.mp3");
+    await music.click();
+    await expect(music).toHaveAttribute("aria-pressed", "true");
+    await nextTrack.click();
+    await expect(audio).toHaveAttribute("src", "/music/vsevse.mp3");
+    await expect.poll(() => audio.evaluate(player => player.currentTime)).toBeGreaterThan(0);
+    await music.click();
+    await expect(music).toHaveAttribute("aria-pressed", "false");
+    await nextTrack.click();
+    await expect(audio).toHaveAttribute("src", "/music/vsevse-second-christmas.mp3");
+    await expect(music).toHaveAttribute("aria-pressed", "false");
+    await phone.reload();
+    await expect(audio).toHaveAttribute("src", "/music/vsevse-second-christmas.mp3");
+    await music.click();
+    await expect.poll(() => audio.evaluate(player => player.currentTime)).toBeGreaterThan(0);
+    await nextTrack.click();
+    await expect(audio).toHaveAttribute("src", "/music/jingle-bells.mp3");
   } finally {
     await browser.close();
   }
