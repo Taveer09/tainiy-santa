@@ -10,9 +10,12 @@ const db = await PGlite.create();
 const socket = new PGLiteSocketServer({ db, host: "127.0.0.1", port: 0 });
 await socket.start();
 const address = socket.getServerConn();
+const roomsDb = await PGlite.create();
+const roomsSocket = new PGLiteSocketServer({ db: roomsDb, host: "127.0.0.1", port: 0 });
+await roomsSocket.start();
 const origin = "http://127.0.0.1:3387";
 const child = spawn(process.execPath, ["node_modules/next/dist/bin/next", "dev", "-H", "127.0.0.1", "-p", "3387"], {
-  env: { ...process.env, DATABASE_URL: `postgres://postgres@${address}/postgres`, SITE_ORIGIN: origin },
+  env: { ...process.env, DATABASE_URL: `postgres://postgres@${address}/postgres`, ROOMS_DATABASE_URL: `postgres://postgres@${roomsSocket.getServerConn()}/postgres`, SITE_ORIGIN: origin },
   stdio: "inherit",
 });
 
@@ -25,6 +28,7 @@ function request(path, method = "GET", cookie = "", data, key = randomUUID()) {
 
 try {
   await db.exec(await readFile("db/schema.sql", "utf8"));
+  await roomsDb.exec(await readFile("db/rooms.sql", "utf8"));
   const ids = Array.from({ length: 3 }, randomUUID);
   const tokens = ["a".repeat(43), "b".repeat(43), "c".repeat(43)];
   for (const [index, id] of ids.entries()) {
@@ -76,6 +80,8 @@ try {
     await browserSmoke(origin, browserTokens);
     console.log("Passed: Chromium mobile and desktop browser flow");
   }
+  const { roomsSmoke } = await import("./rooms.mjs");
+  await roomsSmoke(origin, anna);
   await db.exec("update santa.event set closed_at=now()");
   assert.equal((await request("class", "GET", anna)).status, 401);
   console.log("Passed: invite race, guest access, wishlist/version, anonymous thread, reply, retry, shutdown");
@@ -83,4 +89,6 @@ try {
   child.kill("SIGTERM");
   await socket.stop();
   await db.close();
+  await roomsSocket.stop();
+  await roomsDb.close();
 }

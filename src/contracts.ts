@@ -18,3 +18,16 @@ export type Wishlist = z.infer<typeof wishlistInput> & { updated?: string | null
 export type Classmate = { id: string; name: string; updated: string | null };
 export type Thread = { id: string; name: string; incoming: boolean };
 export type Message = { id: string; body: string; mine: boolean; created: string };
+
+export type RoomSummary = {
+  id: string;
+  title: string;
+  exchangeDate: string | null;
+  budget: string;
+  drawing: boolean;
+  joining: boolean;
+  drawn: boolean;
+  host: boolean;
+  recipient: { id: string; name: string } | null;
+};
+export type RoomMember = { id: string; name: string; status: "pending" | "approved" | "declined"; host: boolean };
