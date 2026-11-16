@@ -56,7 +56,7 @@ export async function browserSmoke(origin, tokens) {
 
     const music = phone.getByRole("button", { name: "Музыка", exact: true });
     const nextTrack = phone.getByRole("button", { name: "Следующая песня" });
-    const audio = phone.locator(".vinyl audio");
+    const audio = phone.locator(".vinyl > audio");
     await expect(audio).toHaveAttribute("src", "/music/jingle-bells.mp3");
     await music.click();
     await expect(music).toHaveAttribute("aria-pressed", "true");
@@ -74,6 +74,32 @@ export async function browserSmoke(origin, tokens) {
     await expect.poll(() => audio.evaluate(player => player.currentTime)).toBeGreaterThan(0);
     await nextTrack.click();
     await expect(audio).toHaveAttribute("src", "/music/jingle-bells.mp3");
+    await phone.close();
+    await desktop.close();
+
+    const horrorPage = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    await horrorPage.goto(origin);
+    await expect(horrorPage.locator("html")).toHaveAttribute("data-fx", "on");
+    const record = horrorPage.getByRole("button", { name: "Музыка", exact: true });
+    const skip = horrorPage.getByRole("button", { name: "Следующая песня" });
+    const horror = horrorPage.locator("dialog.horror");
+    await record.click();
+    await expect(record).toHaveAttribute("aria-pressed", "true");
+    await horrorPage.evaluate(() => { Math.random = () => 0; });
+    for (let count = 0; count < 7; count++) await skip.click();
+    await expect(horror).not.toBeVisible();
+    await skip.click();
+    await expect(horror).toBeVisible();
+    await expect.poll(() => horror.locator("audio").evaluate(player => player.currentTime)).toBeGreaterThan(0);
+    if (process.env.SANTA_SCREENSHOTS) {
+      await horrorPage.screenshot({ path: process.env.SANTA_SCREENSHOTS + "/horror.png" });
+    }
+    await expect(horror).not.toBeVisible({ timeout: 10_000 });
+    await expect(record).toHaveAttribute("aria-pressed", "true");
+    await expect.poll(() => horror.locator("audio").evaluate(player => player.paused)).toBe(true);
+    await expect(skip).toBeFocused();
+    for (let count = 0; count < 8; count++) await skip.click();
+    await expect(horror).not.toBeVisible();
   } finally {
     await browser.close();
   }

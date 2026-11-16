@@ -1,0 +1,129 @@
+/* An interrupted video transmission, built from the terminal's type and CRT textures. */
+.horror {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: clamp(.75rem, 4vw, 3rem);
+  border: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color-scheme: dark;
+  color: #efb5a9;
+  background: radial-gradient(ellipse at 50% 55%, #390509, #090103 70%);
+  --amber: #f6aaa1;
+  --ink: #f6aaa1;
+  --panel: #25070c;
+  --rule-hi: #963c43;
+}
+.horror[open] { display: grid; place-items: center; }
+.horror::backdrop { background: #090103; }
+.horror-feed {
+  display: grid;
+  width: min(100%, 70rem);
+  border: 1px solid #7a2930;
+  background: #0e0305;
+  box-shadow: 0 0 0 4px #150609, 0 0 0 5px #361116, 0 0 66px #681218;
+  animation: horror-tracking 200ms var(--ease) both;
+}
+.horror-top, .horror-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: .55rem clamp(.55rem, 2vw, 1.2rem);
+  font-size: clamp(.62rem, 2vw, .8rem);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.horror-top { color: #26080a; background: #be5856; border-bottom: 1px solid #ff9b85; }
+.horror-bottom { border-top: 1px solid #7a2930; color: #e69a8a; }
+.horror-bottom button { flex: none; }
+.horror-screen {
+  display: grid;
+  isolation: isolate;
+  position: relative;
+  min-height: clamp(18rem, 60svh, 38rem);
+  align-items: end;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 48%, #d52b1e 0%, #85080d 18%, #300306 50%, #060102 78%),
+    #0a0203;
+}
+.horror-screen::before, .horror-screen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.horror-screen::before {
+  z-index: 1;
+  background:
+    repeating-linear-gradient(0deg, #0a0002a3 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(92deg, #e6554820 0 1px, transparent 1px 7px),
+    radial-gradient(ellipse at 50% 48%, transparent 22%, #0d01037d 58%, #020001 98%);
+}
+.horror-screen::after {
+  z-index: 2;
+  height: 34%;
+  background: linear-gradient(transparent, #da31361c 82%, #ff806a2b 85%, transparent 88%);
+  animation: horror-scan 5.5s linear infinite;
+}
+.horror-eye {
+  position: absolute;
+  z-index: 0;
+  top: 43%;
+  left: 50%;
+  width: min(73cqw, 27rem, 55svh);
+  min-width: 11rem;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border: 1px solid #e44a36;
+  border-radius: 50%;
+  box-shadow: 0 0 0 8px #330509, 0 0 0 9px #ab1c20, 0 0 0 24px #37050a, 0 0 0 25px #86181b, 0 0 5rem #fe4a2a9c;
+  background:
+    radial-gradient(ellipse at center, #050002 0 16%, #220105 21%, transparent 36%),
+    repeating-conic-gradient(from 17deg, #200404 0deg 2deg, transparent 3deg 9deg, #ff7253 11deg 11.5deg, transparent 13deg 18deg),
+    radial-gradient(circle, #ef552e 20%, #ff8d60 31%, #cd261a 44%, #53030a 63%, #160205 69%);
+}
+.horror-eye::after {
+  content: "";
+  position: absolute;
+  inset: 14% 7%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 56% 39%, #f8997e 0 2%, transparent 4%), #080003;
+  box-shadow: 0 0 1.6rem #160002;
+  clip-path: polygon(50% 1%, 73% 45%, 51% 99%, 29% 54%);
+}
+.horror-title {
+  position: relative;
+  z-index: 3;
+  margin: 0 0 clamp(.85rem, 3vw, 1.6rem);
+  padding-inline: .55rem;
+  color: #ffc6ad;
+  font: 700 clamp(2.25rem, 8vw, 7rem)/.86 var(--display);
+  letter-spacing: -.035em;
+  text-align: center;
+  text-shadow: -2px 0 #a60025, 2px 0 #9c4c1e, 0 .05em .17em #070000, 0 0 .6em #080000;
+}
+.horror-progress {
+  height: .22rem;
+  background: #83181f;
+}
+.horror-progress::before {
+  content: "";
+  display: block;
+  height: 100%;
+  background: #e16b57;
+  transform-origin: left;
+  animation: horror-tape 7s linear both;
+}
+@keyframes horror-tape { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes horror-tracking { from { transform: translateY(6px) scale(.985); } to { transform: none; } }
+@keyframes horror-scan { from { transform: translateY(-110%); } to { transform: translateY(310%); } }
+@media (prefers-reduced-motion: reduce) {
+  .horror *, .horror *::before, .horror *::after { animation: none !important; }
+}
