@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Caveat, Handjet, JetBrains_Mono } from "next/font/google";
 import { Counter, FireTrail, Marquee } from "./cursed";
+import { Helper, NeedyTab, Prize, SkullBurst } from "./cursed-extra";
 import { Snow, StatusLine } from "./scene";
 import { Vinyl } from "./vinyl";
 import "./style.css";
@@ -37,6 +38,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       <StatusLine />
       <Vinyl />
       <FireTrail />
+      <Helper />
+      <Prize />
+      <NeedyTab />
+      <SkullBurst />
     </body>
   </html>;
 }
