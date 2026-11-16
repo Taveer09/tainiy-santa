@@ -278,7 +278,7 @@ export function Entrance({ state, children }: { state: BootLine; children: React
     <Garland />
     <main className="welcome">
       <AsciiTree />
-      <h1 className="wordmark">Тайный Санта</h1>
+      <h1 className="wordmark">Тайный Сатана</h1>
       <div className="ribbon" aria-hidden="true">
         <i />
         <svg viewBox="-36 -12 72 38" width="72" height="38">

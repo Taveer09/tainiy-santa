@@ -1,5 +1,5 @@
 /* Channel 666 changes the surfaces of the current page without covering its controls. */
-html:root[data-horror="on"] {
+html:root:is([data-horror="on"], [data-cursed]) {
   color-scheme: dark;
   --night: #100407;
   --panel: #23080d;
@@ -25,14 +25,14 @@ html:root[data-horror="on"] {
   --footer: #18070a;
 }
 
-html[data-horror="on"] body::before {
+html:is([data-horror="on"], [data-cursed]) body::before {
   background:
     radial-gradient(ellipse at 82% 30%, #96192267, transparent 33%),
     radial-gradient(ellipse at 13% 90%, #630a18, transparent 50%),
     var(--night);
 }
 
-html[data-horror="on"]::before {
+html:is([data-horror="on"], [data-cursed])::before {
   content: "";
   position: fixed;
   z-index: -1;
@@ -52,26 +52,26 @@ html[data-horror="on"]::before {
   animation: horror-tracking 220ms var(--ease) both;
 }
 
-html[data-horror="on"] body::after {
+html:is([data-horror="on"], [data-cursed]) body::after {
   background:
     repeating-linear-gradient(0deg, #16010566 0 1px, transparent 1px 4px),
     radial-gradient(ellipse at center, transparent 45%, #16010460 100%);
 }
 
-html[data-horror="on"] h1,
-html[data-horror="on"] .brand {
+html:is([data-horror="on"], [data-cursed]) h1,
+html:is([data-horror="on"], [data-cursed]) .brand {
   text-shadow: -1px 0 #d02a49, 1px 0 #712e30, 0 0 .85em #932a36;
 }
 
-html[data-horror="on"] .tree { color: #b94f54; }
-html[data-horror="on"] .garland i,
-html[data-horror="on"] .knit,
-html[data-horror="on"] .snow {
+html:is([data-horror="on"], [data-cursed]) .tree { color: #b94f54; }
+html:is([data-horror="on"], [data-cursed]) .garland i,
+html:is([data-horror="on"], [data-cursed]) .knit,
+html:is([data-horror="on"], [data-cursed]) .snow {
   filter: sepia(1) saturate(4) hue-rotate(310deg);
 }
-html[data-horror="on"] .bulb { --c: #ff5758 !important; }
+html:is([data-horror="on"], [data-cursed]) .bulb { --c: #ff5758 !important; }
 
-html[data-horror="on"] .envelope[data-tone] {
+html:is([data-horror="on"], [data-cursed]) .envelope[data-tone] {
   --e-bg: #621925;
   --e-flap: #421018;
   --e-ink: #ffe0d4;
@@ -80,28 +80,28 @@ html[data-horror="on"] .envelope[data-tone] {
   --w-ink: #32090e;
 }
 
-html[data-horror="on"] .sheet,
-html[data-horror="on"] .note {
+html:is([data-horror="on"], [data-cursed]) .sheet,
+html:is([data-horror="on"], [data-cursed]) .note {
   --grid: #bf54682b;
   box-shadow: 0 14px 25px -14px #050002, 4px 5px 0 -1px #5f202a;
 }
-html[data-horror="on"] .note.mine { background-color: #4f1520; }
-html[data-horror="on"] .wishes p,
-html[data-horror="on"] .rubber,
-html[data-horror="on"] .avoid strong,
-html[data-horror="on"] .letter[data-tone] .postmark { color: var(--sheet-dim); }
-html[data-horror="on"] .sheet input:not([type=checkbox]),
-html[data-horror="on"] .sheet textarea,
-html[data-horror="on"] .check input { background-color: var(--field); }
-html[data-horror="on"] .sheet button,
-html[data-horror="on"] .sheet input:not([type=checkbox]),
-html[data-horror="on"] .sheet textarea,
-html[data-horror="on"] .idea { border-color: var(--rule-hi); }
+html:is([data-horror="on"], [data-cursed]) .note.mine { background-color: #4f1520; }
+html:is([data-horror="on"], [data-cursed]) .wishes p,
+html:is([data-horror="on"], [data-cursed]) .rubber,
+html:is([data-horror="on"], [data-cursed]) .avoid strong,
+html:is([data-horror="on"], [data-cursed]) .letter[data-tone] .postmark { color: var(--sheet-dim); }
+html:is([data-horror="on"], [data-cursed]) .sheet input:not([type=checkbox]),
+html:is([data-horror="on"], [data-cursed]) .sheet textarea,
+html:is([data-horror="on"], [data-cursed]) .check input { background-color: var(--field); }
+html:is([data-horror="on"], [data-cursed]) .sheet button,
+html:is([data-horror="on"], [data-cursed]) .sheet input:not([type=checkbox]),
+html:is([data-horror="on"], [data-cursed]) .sheet textarea,
+html:is([data-horror="on"], [data-cursed]) .idea { border-color: var(--rule-hi); }
 
 @keyframes horror-tracking {
   from { transform: translateY(5px) scale(.98); opacity: .13; }
   to { transform: none; opacity: .36; }
 }
 @media (prefers-reduced-motion: reduce) {
-  html[data-horror="on"]::before { animation: none !important; }
+  html:is([data-horror="on"], [data-cursed])::before { animation: none !important; }
 }
