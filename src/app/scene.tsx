@@ -221,12 +221,14 @@ function Countdown() {
     return () => clearInterval(timer);
   }, []);
   if (now === null) return <span className="countdown" />;
-  const today = new Date(now);
-  if (today.getMonth() === 0 && today.getDate() <= 14) return <span className="countdown">С Новым годом</span>;
-  const left = Math.max(0, Math.floor((new Date(today.getFullYear() + 1, 0, 1).getTime() - now) / 1000));
+  const exchange = Date.parse("2026-12-25T00:00:00+05:00");
+  if (now >= exchange) return <span className="countdown">С праздником!</span>;
+  const left = Math.ceil((exchange - now) / 1000);
   const two = (value: number) => String(value).padStart(2, "0");
   const hours = Math.floor(left % 86400 / 3600);
-  return <span className="countdown" role="timer">до Нового года {Math.floor(left / 86400)} д {fx ? `${two(hours)}:${two(Math.floor(left % 3600 / 60))}:${two(left % 60)}` : `${hours} ч`}</span>;
+  return <span className="countdown" role="timer" aria-label="До 25 декабря по времени Орала">
+    до 25 декабря {Math.floor(left / 86400)} д {fx ? `${two(hours)}:${two(Math.floor(left % 3600 / 60))}:${two(left % 60)}` : `${hours} ч`}
+  </span>;
 }
 
 /* A note for classmates who open the console. */

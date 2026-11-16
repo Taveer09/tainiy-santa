@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 400" width="1280" height="400" role="img" aria-labelledby="t d">
+  <title id="t">Secret Santa</title>
+  <desc id="d">Terminal-style banner: SECRET SANTA in outlined block letters and a shell prompt</desc>
+  <defs>
+    <style>
+      .mono { font-family: "JetBrains Mono", "Cascadia Mono", Consolas, "Courier New", monospace; }
+      .big  { font-size: 132px; font-weight: 800; letter-spacing: 6px; }
+    </style>
+  </defs>
+
+  <rect width="1280" height="400" fill="#0b0d0c"/>
+
+  <!-- wordmark: two offset outlines behind a solid fill -->
+  <g class="mono big" text-anchor="middle">
+    <text x="652" y="176" fill="none" stroke="#f2c14e" stroke-width="2" opacity=".35">SECRET SANTA</text>
+    <text x="646" y="170" fill="none" stroke="#f2c14e" stroke-width="2" opacity=".7">SECRET SANTA</text>
+    <text x="640" y="164" fill="#f2c14e">SECRET SANTA</text>
+  </g>
+
+  <!-- ribbon: a red line tied with a bow, gift-wrap instead of a divider -->
+  <g transform="translate(640 228)">
+    <path d="M-560 0H-30M30 0H560" stroke="#d6453d" stroke-width="3"/>
+    <path d="M-570-10V10M570-10V10" stroke="#f2c14e" stroke-width="3"/>
+    <g fill="none" stroke="#d6453d" stroke-width="3" stroke-linejoin="round">
+      <path d="M0 0C-14-18-34-20-34-6-34 6-14 6 0 0Z"/>
+      <path d="M0 0C14-18 34-20 34-6 34 6 14 6 0 0Z"/>
+      <path d="M-3 2-16 22M3 2 16 22" stroke-linecap="round"/>
+    </g>
+    <rect x="-5" y="-5" width="10" height="10" fill="#d6453d"/>
+  </g>
+
+  <!-- prompt -->
+  <g class="mono" font-size="26">
+    <path d="M140 286V306M140 306V346H176" fill="none" stroke="#4fd06b" stroke-width="2.5"/>
+    <path d="M140 286H158" stroke="#4fd06b" stroke-width="2.5"/>
+    <text x="162" y="295" fill="#4fd06b">[<tspan fill="#e8e6df">wishlists</tspan>]──[<tspan fill="#e8e6df">anonymous mail</tspan>]──[<tspan fill="#f2c14e">no draws stored</tspan>]</text>
+    <text x="182" y="355" fill="#4fd06b">[~]──▶ <tspan fill="#6fd3e0">open your invite link</tspan> <tspan fill="#e8e6df">█<animate attributeName="fill-opacity" values="1;1;0;0" keyTimes="0;.5;.5;1" dur="1.1s" repeatCount="indefinite"/></tspan></text>
+  </g>
+</svg>

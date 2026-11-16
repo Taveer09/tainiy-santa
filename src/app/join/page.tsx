@@ -1,46 +1,47 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { api } from "../request";
+import { api, RequestError } from "../request";
 import { Entrance } from "../scene";
 
 export default function Join() {
-  const [token, setToken] = useState("");
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const read = useRef(false);
+  const token = useRef("");
+  const started = useRef(false);
+  const [status, setStatus] = useState<"opening" | "missing" | "invalid" | "retry">("opening");
+
+  async function open(invitation: string) {
+    setStatus("opening");
+    try {
+      if (invitation) await api("session", "POST", { token: invitation });
+      else await api("class");
+      location.replace("/");
+    } catch (cause) {
+      if (cause instanceof RequestError && cause.status === 401) {
+        setStatus(invitation ? "invalid" : "missing");
+      } else {
+        setStatus("retry");
+      }
+    }
+  }
+
   useEffect(() => {
-    if (read.current) return;
-    read.current = true;
-    setToken(new URLSearchParams(location.hash.slice(1)).get("token") ?? "");
-    history.replaceState(null, "", location.pathname);
+    if (started.current) return;
+    started.current = true;
+    token.current = new URLSearchParams(location.hash.slice(1)).get("token") ?? "";
+    if (location.hash) history.replaceState(null, "", location.pathname);
+    void open(token.current);
   }, []);
-  return <Entrance state={error ? ["err", "вход не удался"] : token ? ["ok", "приглашение найдено"] : ["wait", "ждём приглашение"]}>
-    <p>{token ? "Если ссылка открылась в мессенджере, лучше сначала открыть её в Safari или Chrome." :
-      "Открой личное приглашение, которое тебе отправил организатор. Если ссылка уже использована, попроси новую."}</p>
-    {token && <div className="actions">
-      <button className="primary" disabled={busy} onClick={async () => {
-        setBusy(true);
-        setError("");
-        try {
-          await api("session", "POST", { token });
-          location.replace("/");
-        } catch (cause) {
-          setError((cause as Error).message);
-          setBusy(false);
-        }
-      }}>{busy ? "Входим…" : "Войти в почту"}</button>
-      <button className="quiet" onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(new URL("/join#token=" + encodeURIComponent(token), location.origin).href);
-          setCopied(true);
-        } catch {
-          setError("Открой исходную ссылку из сообщения в Safari или Chrome.");
-        }
-      }}>{copied ? "Ссылка скопирована" : "Скопировать приглашение"}</button>
-    </div>}
-    {error && <p className="error" role="alert">{error}</p>}
-    <a href="/">У меня уже есть доступ</a>
+
+  return <Entrance state={
+    status === "opening" ? ["wait", "открываем почту"] :
+    status === "missing" ? ["wait", "ждём приглашение"] : ["err", "вход не удался"]
+  }>
+    {status === "opening" && <p role="status">Открываем почту…</p>}
+    {status === "missing" && <p>Открой личную ссылку от организатора.</p>}
+    {status === "invalid" && <p role="alert">Эта ссылка устарела или уже использована. Открой сайт в браузере, где ты уже входил, или попроси организатора выдать новую ссылку.</p>}
+    {status === "retry" && <>
+      <p className="error" role="alert">Не удалось открыть почту. Попробуй ещё раз.</p>
+      <button className="primary" onClick={() => void open(token.current)}>Повторить</button>
+    </>}
   </Entrance>;
 }
