@@ -140,7 +140,7 @@ export function Vinyl() {
 
   const audible = haunted || playing;
   return <div className="vinyl" data-playing={audible || undefined}>
-    <audio ref={horrorAudio} data-horror-audio src="/music/vsevse-horror.mp3" preload="none"
+    <audio ref={horrorAudio} data-horror-audio src="/music/vsevse-horror.mp3?v=uncanny" preload="none"
       onTimeUpdate={event => setHorrorAt(Math.floor(event.currentTarget.currentTime))} />
     <audio ref={audio} src={trackSource(0)} loop preload="none"
       onPlay={() => { setPlaying(true); store("santa:music", "on"); }}
