@@ -91,8 +91,8 @@ export async function browserSmoke(origin, tokens) {
     await expect(html).toHaveCSS("color-scheme", "light");
     await music.click();
     await expect(music).toHaveAttribute("aria-pressed", "true");
-    // A 12% roll succeeds with the new 15% threshold but failed with the old 8%.
-    await phone.evaluate(() => { Math.random = () => .12; });
+    // An 18% roll succeeds with the 20% threshold and would fail at 15%.
+    await phone.evaluate(() => { Math.random = () => .18; });
     for (let count = 0; count < 7; count++) await nextTrack.click();
     await expect(html).not.toHaveAttribute("data-horror", "on");
     await nextTrack.click();

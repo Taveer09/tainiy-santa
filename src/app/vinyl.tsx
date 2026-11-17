@@ -12,7 +12,7 @@ const horrorSeenKey = "santa:horror:seen";
 const horrorDuration = 7_000;
 const switchWindow = 15_000;
 const switchThreshold = 8;
-const horrorChance = .15;
+const horrorChance = .20;
 const trackSource = (index: number) => `/music/${tracks[index].id}.mp3`;
 
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
