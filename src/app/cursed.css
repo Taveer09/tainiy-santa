@@ -181,3 +181,49 @@ html[data-cursed] .prize-close { display: block; margin: .5rem auto 0; transitio
 /* Skull explosions on click */
 .burst { position: fixed; z-index: 61; pointer-events: none; font-size: 1.3rem; transform: translate(-50%, -50%); animation: burst .7s ease-out forwards; }
 @keyframes burst { to { opacity: 0; transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) scale(1.6) rotate(200deg); } }
+
+/* ===== HEXIMAGE EVERYWHERE ===== */
+.heximage { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+.heximage-glow { filter: drop-shadow(0 0 6px #ff1a1a) drop-shadow(0 0 2px #ff00ea); }
+.hex-sky { position: fixed; inset: 0; z-index: -1; display: grid; place-items: center; pointer-events: none; opacity: .42; mix-blend-mode: screen; }
+.hex-sky .heximage { width: min(140vw, 1500px); animation: wobble 6s ease-in-out infinite; }
+.hex-banner { position: relative; z-index: 1; width: min(1100px, 100% - 1rem); margin: .4rem auto 0; border: 3px ridge #ff00ea; background: #000c; box-shadow: 0 0 25px #f00; }
+.hex-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr)); gap: 1rem; width: min(1100px, 100% - 1.5rem); margin: 3rem auto 0; }
+.hex-row .heximage { padding: .4rem; border: 4px outset #ffea00; background: #000; transform: rotate(var(--r, -2deg)); }
+.hex-row .heximage:nth-child(2) { --r: 3deg; }
+.hex-row .heximage:nth-child(3) { --r: -4deg; animation: float 2s ease-in-out infinite; }
+.hex-row .heximage:nth-child(4) { --r: 1.5deg; animation: shake .5s linear infinite; }
+.hex-float { position: fixed; z-index: 44; top: 40%; left: 0; width: 9rem; pointer-events: none; animation: hex-fly 14s linear infinite; }
+@media (max-width: 600px) { .hex-float { width: 6rem; } .hex-sky .heximage { width: 220vw; } }
+@keyframes hex-fly { 0% { transform: translate(-10rem, 0) rotate(0); } 50% { transform: translate(calc(100vw + 1rem), -30vh) rotate(540deg); } 50.01% { transform: translate(calc(100vw + 1rem), 20vh) rotate(0); } 100% { transform: translate(-10rem, -10vh) rotate(-360deg); } }
+
+/* Hex dumps printed onto every envelope and every letter */
+html[data-cursed] .env { background-image: var(--hex-skull), linear-gradient(var(--e-bg), var(--e-bg)) !important; background-size: 100% 100%, auto !important; background-blend-mode: hard-light; }
+html[data-cursed] .sheet, html[data-cursed] .note { background-image: var(--hex-devil), radial-gradient(circle at 20% 15%, #fbe3a6, #d9a85a 55%, #6b3b10 100%) !important; background-size: 70% auto, auto !important; background-position: right 1rem bottom 1rem, center !important; background-repeat: no-repeat !important; background-blend-mode: multiply; }
+html[data-cursed] .composer, html[data-cursed] .threads { background: #000 var(--hex-666) center / cover !important; }
+html[data-cursed] .statusline { background: #000 var(--hex-666) center / 50% auto repeat-x; }
+
+/* ===== THE HEXIMAGE MAN, EVERYWHERE ===== */
+.hexperson { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; background: #000; }
+.hex-sky .hex-giant { width: min(110vmin, 1100px); opacity: .9; filter: sepia(1) saturate(6) hue-rotate(-40deg) contrast(1.3); animation: wobble 5s ease-in-out infinite; }
+.hex-crowd { display: flex; overflow: hidden; width: 100%; height: 5.2rem; background: #000; border-block: 3px ridge #ff00ea; }
+.hex-crowd .hexperson { flex: none; width: 5.2rem; filter: hue-rotate(calc(var(--h, 0) * 1deg)) saturate(3); animation: shake .6s linear infinite; }
+.hex-crowd .hexperson:nth-child(odd) { --h: 300; transform: scaleX(-1); }
+.hex-crowd .hexperson:nth-child(3n) { --h: 120; animation-duration: .35s; }
+.hex-crowd .hexperson:nth-child(4n) { filter: invert(1) saturate(4); }
+.hex-row .hexperson { border: 4px outset #39ff14; transform: rotate(4deg); filter: saturate(3) hue-rotate(320deg); }
+.hex-row .hexperson:nth-child(3) { transform: rotate(-6deg) scaleX(-1); animation: float 1.8s ease-in-out infinite; }
+.hex-row .hexperson:nth-child(5) { filter: invert(1); transform: rotate(2deg); }
+.hex-row .hexperson:nth-child(7) { animation: spin 9s linear infinite; border-radius: 50%; }
+.hex-float .hexperson { border-radius: 50%; border: 4px solid #ff00ea; box-shadow: 0 0 25px #f00; }
+.hex-float-2 { top: 15%; animation-duration: 9s; animation-direction: reverse; }
+.hex-float-3 { top: 70%; animation-duration: 19s; }
+
+/* He is also on every envelope, every letter, in the popup and inside the record */
+html[data-cursed] .env { background-image: url(/hex/heximage-person.webp), var(--hex-skull), linear-gradient(var(--e-bg), var(--e-bg)) !important; background-size: 55% auto, 100% 100%, auto !important; background-position: right -6px bottom -6px, center, center !important; background-repeat: no-repeat !important; }
+html[data-cursed] .sheet { background-image: url(/hex/heximage-person.webp), var(--hex-devil), radial-gradient(circle at 20% 15%, #fbe3a6, #d9a85a 55%, #6b3b10 100%) !important; background-size: 9rem auto, 70% auto, auto !important; background-position: left 3rem top 1rem, right 1rem bottom 1rem, center !important; }
+.prize::before { content: ""; float: right; width: 5rem; height: 5rem; margin: 0 0 .4rem .5rem; background: url(/hex/heximage-person.webp) center / cover; border: 3px solid #f00; }
+html[data-cursed] .label { background: url(/hex/heximage-person.webp) center / cover !important; }
+html[data-cursed] .imp-face { background: url(/hex/heximage-person.webp) center / cover !important; color: transparent !important; }
+html[data-cursed] .brand svg { display: none; }
+html[data-cursed] .brand::before { content: ""; width: 2.2rem; height: 2.2rem; background: url(/hex/heximage-person.webp) center / cover; border-radius: 50%; animation: spin 1s linear infinite; }
