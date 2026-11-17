@@ -8,13 +8,13 @@ const tracks = [
   { id: "vsevse", name: "VseVse" },
   { id: "vsevse-second-christmas", name: "VseVse · Second Christmas" },
 ] as const;
-const horrorSource = "/music/vsevse-horror.mp3?v=boosted";
+const horrorSource = "/music/vsevse-horror.mp3?v=trim10";
 const horrorSeenKey = "santa:horror:seen";
-const horrorDuration = 7_000;
+const horrorDuration = 10_000;
 const switchWindow = 15_000;
 const switchThreshold = 8;
 const horrorChance = .20;
-const trackSource = (index: number) => `/music/${tracks[index].id}.mp3`;
+const trackSource = (index: number) => `/music/${tracks[index].id}.mp3?v=trim`;
 
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
 const store = (key: string, value: string) => { try { (key.endsWith(":at") ? sessionStorage : localStorage).setItem(key, value); } catch { /* storage is optional */ } };
@@ -157,7 +157,7 @@ export function Vinyl() {
       <span className="bars" aria-hidden="true"><i /><i /><i /></span>
       <span className="track">
         <span aria-live="polite">{haunted ? "VseVse · Horror" : tracks[track].name}</span>{" "}
-        <span className="time">{haunted ? `${clock(horrorAt)} / 0:07` : clock(at) + (length ? " / " + clock(length) : "")}</span>
+        <span className="time">{haunted ? `${clock(horrorAt)} / ${clock(horrorDuration / 1000)}` : clock(at) + (length ? " / " + clock(length) : "")}</span>
       </span>
       <label><span className="sr">Громкость</span><input type="range" min="0" max="1" step="0.05" value={volume} onChange={event => {
         const next = Number(event.target.value);

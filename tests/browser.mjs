@@ -62,23 +62,23 @@ export async function browserSmoke(origin, tokens) {
     const music = phone.getByRole("button", { name: "Музыка", exact: true });
     const nextTrack = phone.getByRole("button", { name: "Следующая песня" });
     const audio = phone.locator(".vinyl > audio");
-    await expect(audio).toHaveAttribute("src", "/music/jingle-bells.mp3");
+    await expect(audio).toHaveAttribute("src", "/music/jingle-bells.mp3?v=trim");
     await music.click();
     await expect(music).toHaveAttribute("aria-pressed", "true");
     await nextTrack.click();
-    await expect(audio).toHaveAttribute("src", "/music/vsevse.mp3");
+    await expect(audio).toHaveAttribute("src", "/music/vsevse.mp3?v=trim");
     await expect.poll(() => audio.evaluate(player => player.currentTime)).toBeGreaterThan(0);
     await music.click();
     await expect(music).toHaveAttribute("aria-pressed", "false");
     await nextTrack.click();
-    await expect(audio).toHaveAttribute("src", "/music/vsevse-second-christmas.mp3");
+    await expect(audio).toHaveAttribute("src", "/music/vsevse-second-christmas.mp3?v=trim");
     await expect(music).toHaveAttribute("aria-pressed", "false");
     await phone.reload();
-    await expect(audio).toHaveAttribute("src", "/music/vsevse-second-christmas.mp3");
+    await expect(audio).toHaveAttribute("src", "/music/vsevse-second-christmas.mp3?v=trim");
     await music.click();
     await expect.poll(() => audio.evaluate(player => player.currentTime)).toBeGreaterThan(0);
     await nextTrack.click();
-    await expect(audio).toHaveAttribute("src", "/music/jingle-bells.mp3");
+    await expect(audio).toHaveAttribute("src", "/music/jingle-bells.mp3?v=trim");
     await desktop.close();
     await expect(music).toHaveAttribute("aria-pressed", "true");
     await music.click();
@@ -102,7 +102,7 @@ export async function browserSmoke(origin, tokens) {
     await expect(music).toBeDisabled();
     await phone.keyboard.press("Escape");
     await expect(html).toHaveAttribute("data-horror", "on");
-    await expect(audio).toHaveAttribute("src", /vsevse-horror\.mp3/);
+    await expect(audio).toHaveAttribute("src", "/music/vsevse-horror.mp3?v=trim10");
     await expect.poll(() => audio.evaluate(player => player.currentTime)).toBeGreaterThan(0);
     if (process.env.SANTA_SCREENSHOTS) {
       await phone.screenshot({ path: process.env.SANTA_SCREENSHOTS + "/horror.png" });
@@ -110,7 +110,7 @@ export async function browserSmoke(origin, tokens) {
     await phone.getByRole("button", { name: "Мой вишлист" }).click();
     await expect(phone.getByRole("heading", { name: "Мой вишлист" })).toBeVisible();
     await expect(html).toHaveAttribute("data-horror", "on");
-    await expect(html).not.toHaveAttribute("data-horror", "on", { timeout: 10_000 });
+    await expect(html).not.toHaveAttribute("data-horror", "on", { timeout: 12_000 });
     await expect(html).toHaveCSS("color-scheme", "light");
     await expect(nextTrack).toBeEnabled();
     await expect(music).toBeEnabled();
