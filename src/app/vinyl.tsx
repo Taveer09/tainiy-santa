@@ -8,7 +8,7 @@ const tracks = [
   { id: "vsevse", name: "VseVse" },
   { id: "vsevse-second-christmas", name: "VseVse · Second Christmas" },
 ] as const;
-const horrorSource = "/music/vsevse-horror.mp3?v=loud";
+const horrorSource = "/music/vsevse-horror.mp3?v=boosted";
 const horrorSeenKey = "santa:horror:seen";
 const horrorDuration = 7_000;
 const switchWindow = 15_000;
