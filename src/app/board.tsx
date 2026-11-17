@@ -210,7 +210,7 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
 
   if (roomId && !roster) return <main className="shell rooms-shell">
     <a href="/rooms">← Комнаты</a>
-    <h1>{pending || "Тайный Санта"}</h1>
+    <h1>{pending || "Тайный Сатана"}</h1>
     {initial && <p role="status">Открываем комнату…</p>}
     {pending && <p role="status">Заявка отправлена. Комната откроется автоматически, когда организатор её подтвердит.</p>}
     {guest && <p>Войди по коду комнаты или открой личную ссылку восстановления.</p>}
@@ -232,7 +232,7 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
 
   return <>
     <header className="bar"><div className="bar-in">
-      <div className="brand" data-busy={busy || undefined}><Sprite name="flake" /> {room ? room.title : "Тайный Санта"}</div>
+      <div className="brand" data-busy={busy || undefined}><Sprite name="flake" /> {room ? room.title : "Тайный Сатана"}</div>
       <button className="quiet" disabled={busy} onClick={() => load(async () => {
         await request("session", "DELETE");
         location.replace(room ? "/rooms" : "/join");
@@ -261,8 +261,8 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
       {screen === "class" && !profile && <>
         <section className="masthead">
           <div>
-            <h1><span className="chevron" aria-hidden="true">&gt;</span>Письма с желаниями<span className="caret" aria-hidden="true" /></h1>
-            <p>Открой конверт, чтобы посмотреть вишлист {room ? "участника" : "одноклассника"}.</p>
+            <h1><span className="chevron" aria-hidden="true">&gt;</span>Письма с желаниями (и проклятиями)<span className="caret" aria-hidden="true" /></h1>
+            <p>Открой конверт, если осмелишься. Внутри вишлист {room ? "участника" : "одноклассника"} и, возможно, его душа.</p>
             <p className="tally">{roster.members.length} {plural(roster.members.length, "конверт", "конверта", "конвертов")} · {filled} с пожеланиями</p>
           </div>
           <AsciiTree />

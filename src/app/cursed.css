@@ -1,0 +1,147 @@
+/* ТАЙНЫЙ САТАНА: HELL EDITION. Every decision here is wrong on purpose. */
+html[data-cursed] {
+  --mono: "Comic Sans MS", "Comic Neue", "Chalkboard SE", cursive;
+  --display: Impact, "Haettenschweiler", "Arial Black", sans-serif;
+  --hand: "Papyrus", "Comic Sans MS", fantasy;
+  --amber: #ffea00;
+  --amber-hi: #fff700;
+  --amber-ink: #3a0000;
+  --green: #39ff14;
+  --cyan: #ff00ea;
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Ctext y='26' font-size='26'%3E😈%3C/text%3E%3C/svg%3E") 4 4, auto;
+}
+html[data-cursed] button, html[data-cursed] a, html[data-cursed] input, html[data-cursed] textarea {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Ctext y='26' font-size='26'%3E🔱%3C/text%3E%3C/svg%3E") 4 4, pointer;
+}
+
+/* Flames at the bottom of the screen, lava texture behind everything */
+html[data-cursed] body::before {
+  background:
+    radial-gradient(60% 30% at 50% 108%, #ff6a00 0, #ff2a00 30%, transparent 70%),
+    repeating-linear-gradient(45deg, #1a0000 0 22px, #2b0003 22px 44px) !important;
+  animation: lava 6s linear infinite;
+}
+html[data-cursed] body { font-family: var(--mono); letter-spacing: .02em; }
+
+/* The 2003 marquee */
+.marquee { position: relative; z-index: 41; overflow: hidden; padding: .35rem 0; background: repeating-linear-gradient(90deg, #ff0000 0 40px, #ffea00 40px 80px); border-block: 4px ridge #ffea00; color: #000; font: 700 1rem/1.2 Impact, "Arial Black", sans-serif; white-space: nowrap; }
+.marquee span { display: inline-block; padding-left: 100%; animation: marquee 22s linear infinite; text-shadow: 1px 1px 0 #fff; }
+
+/* Headings: Impact, fire gradient, wobble, a drop shadow from 2004 WordArt */
+html[data-cursed] h1 {
+  font-family: Impact, "Arial Black", sans-serif !important;
+  font-weight: 400;
+  font-variation-settings: normal;
+  letter-spacing: .03em;
+  background: linear-gradient(180deg, #fff700 0%, #ff9d00 40%, #ff1500 75%, #7a0000 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  -webkit-text-stroke: 1.5px #000;
+  filter: drop-shadow(4px 4px 0 #000) drop-shadow(0 0 14px #ff3c00);
+  text-shadow: none !important;
+  animation: wobble 2.4s ease-in-out infinite;
+  transform-origin: 30% 60%;
+}
+html[data-cursed] .wordmark { font-size: clamp(3rem, 11vw, 7.5rem); white-space: normal; animation: wobble 2.4s ease-in-out infinite, hue 3s linear infinite; }
+html[data-cursed] .chevron { -webkit-text-fill-color: #39ff14; }
+html[data-cursed] .caret { background: #39ff14; }
+html[data-cursed] .brand { font-family: "Papyrus", fantasy !important; font-weight: 700; color: #ffea00; text-shadow: 2px 2px 0 #f00, -2px -2px 0 #00f !important; animation: hue 2s linear infinite; }
+html[data-cursed] .brand svg { animation: spin 1s linear infinite; }
+
+/* Paragraphs alternate between blinking and not blinking */
+html[data-cursed] .masthead p:first-of-type { color: #39ff14; font-size: 1.1rem; text-shadow: 0 0 6px #39ff14; }
+html[data-cursed] .masthead .tally { animation: blink 1s steps(1) infinite; color: #ffea00; }
+
+/* Tabs and buttons: beveled, neon, pulsing */
+html[data-cursed] button {
+  border: 4px outset #ff00ea !important;
+  border-radius: 0 !important;
+  background: linear-gradient(#7d00a8, #2a0040) !important;
+  color: #39ff14 !important;
+  font-family: "Comic Sans MS", cursive !important;
+  font-weight: 700;
+  text-shadow: 1px 1px 0 #000;
+}
+html[data-cursed] button:active:not(:disabled) { border-style: inset !important; }
+html[data-cursed] .primary {
+  background: linear-gradient(90deg, #f00, #ff7a00, #ffea00, #39ff14, #00e5ff, #ff00ea, #f00) 0 0 / 300% 100% !important;
+  color: #000 !important;
+  text-shadow: 1px 1px 0 #fff;
+  animation: rainbow 1.5s linear infinite, pulse-big 1s ease-in-out infinite;
+  box-shadow: 0 0 25px #ff00ea, 0 0 50px #f00 !important;
+}
+html[data-cursed] .tabs button { margin-right: .3rem; }
+html[data-cursed] .tabs [aria-current] { background: #ffea00 !important; color: #c00 !important; border-color: #f00 !important; transform: rotate(-3deg) scale(1.08); }
+html[data-cursed] .quiet { border-width: 2px !important; }
+
+/* Envelopes: each one shakes in its own wrong way; seals are skulls */
+html[data-cursed] .envelopes .envelope:nth-child(3n+1) .hang { animation: shake .45s linear infinite; }
+html[data-cursed] .envelopes .envelope:nth-child(3n+2) .hang { animation: wobble 1.7s ease-in-out infinite; }
+html[data-cursed] .envelopes .envelope:nth-child(3n) .hang { animation: float 2.2s ease-in-out infinite; }
+html[data-cursed] .env { border: 3px dashed #ffea00 !important; box-shadow: 0 0 18px #f00, inset 0 0 20px #000 !important; }
+html[data-cursed] .env strong { font-family: "Papyrus", fantasy !important; color: #ffea00; text-shadow: 2px 2px 0 #000; }
+html[data-cursed] .seal svg { display: none; }
+html[data-cursed] .seal::after { content: "💀"; font-size: 1.2rem; animation: spin 2s linear infinite; display: inline-block; }
+html[data-cursed] .hang small { color: #ff00ea !important; font-weight: 700; }
+html[data-cursed] .envelope:hover .env { filter: invert(1) hue-rotate(180deg); }
+html[data-cursed] .you { background: #39ff14; color: #000; animation: blink .6s steps(1) infinite; }
+html[data-cursed] .you::after { content: " (обречён)"; }
+
+/* Letters: burnt parchment, every font at once */
+html[data-cursed] .sheet, html[data-cursed] .note {
+  background: radial-gradient(circle at 20% 15%, #fbe3a6, #d9a85a 55%, #6b3b10 100%) !important;
+  color: #2a0000 !important;
+  border: 6px ridge #8b0000;
+  box-shadow: 0 0 30px #ff3c00, inset 0 0 40px #4a1d00 !important;
+}
+html[data-cursed] .letter h1, html[data-cursed] .wishes strong { font-family: "Papyrus", fantasy !important; -webkit-text-stroke: 0; }
+html[data-cursed] .letter h1 { background: none; color: #8b0000 !important; filter: none; }
+html[data-cursed] .wishes p, html[data-cursed] .note p { font-family: "Comic Sans MS", cursive !important; color: #3d0000 !important; }
+html[data-cursed] .tick { display: none; }
+html[data-cursed] .wishes li::before { content: "⛧"; position: absolute; left: -1.9rem; top: .15rem; color: #8b0000; animation: spin 3s linear infinite; display: inline-block; }
+html[data-cursed] .rubber { color: #39ff14 !important; background: #000; transform: rotate(-8deg); animation: blink 1.2s steps(1) infinite; }
+html[data-cursed] .rubber::after { content: " (а мы нет)"; }
+html[data-cursed] .postmark::after { content: "666"; position: absolute; font: 700 .7rem Impact, sans-serif; bottom: -1.1rem; }
+html[data-cursed] .sheet input:not([type=checkbox]), html[data-cursed] .sheet textarea { background: #fff8 !important; font-family: "Comic Sans MS", cursive !important; border-bottom: 3px double #8b0000 !important; color: #2a0000 !important; }
+html[data-cursed] .sheet label, html[data-cursed] .idea strong { color: #5a0000 !important; font-weight: 700; }
+
+/* Composer: the hell terminal */
+html[data-cursed] .composer, html[data-cursed] .threads { border: 5px groove #ff00ea !important; background: #000 !important; box-shadow: 0 0 22px #ff00ea; }
+html[data-cursed] textarea, html[data-cursed] input:not([type=checkbox], [type=range]) { color: #39ff14 !important; caret-color: #f00 !important; }
+html[data-cursed] .composer label::after { content: " (пиши кровью)"; color: #f00; }
+
+/* Footer junk */
+.hell-footer { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem 1.4rem; margin-top: 3rem; padding: .8rem 1rem; font: 700 .85rem/1.3 "Comic Sans MS", cursive; color: #ffea00; text-align: center; }
+.construction { padding: .3rem .7rem; background: repeating-linear-gradient(-45deg, #ffea00 0 12px, #000 12px 24px); color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 3px #000; border: 3px outset #ffea00; }
+.counter b { padding: .1rem .4rem; background: #000; color: #f00; font-family: "Courier New", monospace; letter-spacing: .25em; border: 2px inset #555; text-shadow: 0 0 6px #f00; }
+.webring { color: #00e5ff; text-decoration: underline; }
+html[data-cursed] .statusline { margin-top: 0; }
+html[data-cursed] .knit { filter: hue-rotate(-20deg) saturate(3) contrast(1.4); }
+
+/* The record is now a pizza from hell */
+html[data-cursed] .platter { animation-duration: .35s !important; }
+html[data-cursed] .vinyl[data-playing] .disc { animation: shake .2s linear infinite; }
+html[data-cursed] .label { background: #f00 !important; }
+
+/* Fire under the cursor */
+.spark { position: fixed; z-index: 60; pointer-events: none; font-size: 1.4rem; transform: translate(-50%, -50%); animation: spark .9s ease-out forwards; }
+
+@keyframes marquee { to { transform: translateX(-100%); } }
+@keyframes lava { to { background-position: 0 0, 62px 62px; } }
+@keyframes wobble { 0%, 100% { transform: rotate(-2deg) skewX(-3deg); } 50% { transform: rotate(2deg) skewX(4deg) scale(1.03); } }
+@keyframes shake { 0%, 100% { transform: translate(0, 0) rotate(0); } 25% { transform: translate(-2px, 1px) rotate(-2deg); } 50% { transform: translate(2px, -1px) rotate(1.5deg); } 75% { transform: translate(-1px, 2px) rotate(-1deg); } }
+@keyframes float { 50% { transform: translateY(-9px) rotate(3deg); } }
+@keyframes hue { to { filter: hue-rotate(360deg); } }
+@keyframes rainbow { to { background-position: 300% 0; } }
+@keyframes pulse-big { 50% { transform: scale(1.06); } }
+@keyframes spark { to { opacity: 0; transform: translate(calc(-50% + var(--drift)), -160%) scale(.4) rotate(40deg); } }
+
+/* Late additions from the art director */
+html[data-cursed] .letter .meta { color: #5a0000 !important; font-weight: 700; }
+html[data-cursed] .avoid strong { color: #c00000 !important; font-family: Impact, sans-serif; text-transform: uppercase; animation: blink .8s steps(1) infinite; }
+html[data-cursed] .envelopes .envelope:nth-child(4n+1) { --e-bg: #ff00ea; --e-flap: #b000a3; }
+html[data-cursed] .envelopes .envelope:nth-child(4n+2) { --e-bg: #39ff14; --e-flap: #1fa300; --e-ink: #000; }
+html[data-cursed] .envelopes .envelope:nth-child(4n+3) { --e-bg: #ff6a00; --e-flap: #b34700; }
+html[data-cursed] .envelopes .envelope:nth-child(4n) { --e-bg: #00e5ff; --e-flap: #0097a8; --e-ink: #000; }
+html[data-cursed] .envelopes .envelope:nth-child(4n+2) .env strong, html[data-cursed] .envelopes .envelope:nth-child(4n) .env strong { color: #ff0000; text-shadow: 2px 2px 0 #ffea00; }
