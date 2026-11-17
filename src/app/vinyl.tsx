@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Sprite, motionOn } from "./scene";
 
 const tracks = [
@@ -72,7 +72,7 @@ export function Vinyl() {
     return release;
   }, []);
 
-  const finishHorror = useCallback((keepPlaying = true) => {
+  function finishHorror() {
     const session = horrorSession.current;
     if (!session) return;
 
@@ -83,30 +83,20 @@ export function Vinyl() {
     setHaunted(false);
 
     const player = audio.current;
-    if (keepPlaying && session.resume && player) {
+    if (session.resume && player) {
       void player.play().catch(() => setPlaying(!player.paused));
-    } else if (!keepPlaying) {
-      store("santa:music", "off");
     }
-  }, []);
+  }
 
   useEffect(() => {
     const sound = horrorAudio.current;
-    const closeOnHide = () => { if (document.hidden) finishHorror(); };
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (!event.defaultPrevented && event.key === "Escape") finishHorror();
-    };
-    document.addEventListener("visibilitychange", closeOnHide);
-    document.addEventListener("keydown", closeOnEscape);
     return () => {
-      document.removeEventListener("visibilitychange", closeOnHide);
-      document.removeEventListener("keydown", closeOnEscape);
       if (horrorSession.current) window.clearTimeout(horrorSession.current.timer);
       horrorSession.current = null;
       sound?.pause();
       delete document.documentElement.dataset.horror;
     };
-  }, [finishHorror]);
+  }, []);
 
   function startHorror(resume: boolean) {
     const sound = horrorAudio.current;
@@ -134,11 +124,7 @@ export function Vinyl() {
 
   function nextTrack() {
     const player = audio.current;
-    if (!player) return;
-    if (horrorSession.current) {
-      finishHorror();
-      return;
-    }
+    if (!player || horrorSession.current) return;
     pendingResume.current?.();
     const resume = !player.paused;
     const next = (track + 1) % tracks.length;
@@ -180,16 +166,12 @@ export function Vinyl() {
         if (horrorAudio.current) horrorAudio.current.volume = next;
       }} /></label>
     </div>
-    <button type="button" className="next-track" aria-label="Следующая песня" title="Следующая песня" onClick={nextTrack}>
+    <button type="button" className="next-track" disabled={haunted} aria-label="Следующая песня" title="Следующая песня" onClick={nextTrack}>
       <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3 2.5v11L11 8zM12 2.5h2v11h-2z" /></svg>
     </button>
-    <button type="button" className="disc" aria-pressed={audible} aria-label="Музыка" title={audible ? "Пауза" : "Включить музыку"} onClick={() => {
+    <button type="button" className="disc" disabled={haunted} aria-pressed={audible} aria-label="Музыка" title={audible ? "Пауза" : "Включить музыку"} onClick={() => {
       const player = audio.current;
-      if (!player) return;
-      if (horrorSession.current) {
-        finishHorror(false);
-        return;
-      }
+      if (!player || horrorSession.current) return;
       pendingResume.current?.();
       if (player.paused) player.play().catch(() => undefined);
       else {

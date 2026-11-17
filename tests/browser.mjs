@@ -99,6 +99,10 @@ export async function browserSmoke(origin, tokens) {
     await expect(html).toHaveAttribute("data-horror", "on");
     await expect(phone.locator(".envelopes")).toBeVisible();
     await expect(phone.getByRole("dialog")).toHaveCount(0);
+    await expect(nextTrack).toBeDisabled();
+    await expect(music).toBeDisabled();
+    await phone.keyboard.press("Escape");
+    await expect(html).toHaveAttribute("data-horror", "on");
     await expect.poll(() => horrorAudio.evaluate(player => player.currentTime)).toBeGreaterThan(0);
     if (process.env.SANTA_SCREENSHOTS) {
       await phone.screenshot({ path: process.env.SANTA_SCREENSHOTS + "/horror.png" });
@@ -108,6 +112,8 @@ export async function browserSmoke(origin, tokens) {
     await expect(html).toHaveAttribute("data-horror", "on");
     await expect(html).not.toHaveAttribute("data-horror", "on", { timeout: 10_000 });
     await expect(html).toHaveCSS("color-scheme", "light");
+    await expect(nextTrack).toBeEnabled();
+    await expect(music).toBeEnabled();
     await expect(phone.getByRole("heading", { name: "Мой вишлист" })).toBeVisible();
     await expect.poll(() => audio.evaluate(player => player.currentTime)).toBeGreaterThan(0);
     await expect.poll(() => horrorAudio.evaluate(player => player.paused)).toBe(true);
