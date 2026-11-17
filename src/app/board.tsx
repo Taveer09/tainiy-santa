@@ -220,7 +220,6 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
   if (!roster) return <Entrance state={initial ? ["wait", "открываем почту"] : error ? ["err", "почта не открылась"] : ["wait", "ждём приглашение"]}>
     {initial ? <p role="status">Открываем почту…</p> : <p>Для входа открой личное приглашение от организатора.</p>}
     {error && <p role="alert" className="error">{error} <button onClick={() => location.reload()}>Обновить</button></p>}
-    {(guest || error) && <a href="/join">Помощь со входом в 9H</a>}
     {showRooms && <div className="room-links">
       <a className="room-link primary" href="/rooms?mode=create">Создать комнату</a>
       <a className="room-link" href="/rooms">Войти по коду</a>
