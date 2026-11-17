@@ -33,8 +33,8 @@ async function handle(request: NextRequest, context: { params: Promise<{ path: s
       const token = issueToken();
       const created = await sql`
         with redeemed as (
-          update santa.invites set used = now()
-          where hash = ${hashToken(input.data.token)} and used is null and revoked is null and expires > now()
+          update santa.invites set used = coalesce(used, now())
+          where hash = ${hashToken(input.data.token)} and revoked is null
             and exists (select from santa.event where closed_at is null)
           returning participant
         )
@@ -42,16 +42,7 @@ async function handle(request: NextRequest, context: { params: Promise<{ path: s
         select ${hashToken(token)}, participant, now() + interval '30 days' from redeemed
         returning participant
       `;
-      if (!created.length) {
-        if (!cookie) return unauthorized();
-        const [existing] = await sql`
-          select 1 from santa.sessions s join santa.invites i on i.participant = s.participant
-          where s.hash = ${hashToken(cookie)} and i.hash = ${hashToken(input.data.token)}
-            and s.revoked is null and s.expires > now()
-            and exists (select from santa.event where closed_at is null)
-        `;
-        return existing ? empty() : unauthorized();
-      }
+      if (!created.length) return unauthorized();
       const response = empty();
       response.cookies.set(sessionCookie, token, { ...cookieOptions, maxAge: 30 * 86400 });
       return response;

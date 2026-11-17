@@ -38,7 +38,7 @@ export default function Join() {
   }>
     {status === "opening" && <p role="status">Открываем почту…</p>}
     {status === "missing" && <p>Открой личную ссылку от организатора.</p>}
-    {status === "invalid" && <p role="alert">Эта ссылка устарела или уже использована. Открой сайт в браузере, где ты уже входил, или попроси организатора выдать новую ссылку.</p>}
+    {status === "invalid" && <p role="alert">Эта ссылка недействительна. Проверь, что скопировал её целиком, или попроси организатора выдать новую.</p>}
     {status === "retry" && <>
       <p className="error" role="alert">Не удалось открыть почту. Попробуй ещё раз.</p>
       <button className="primary" onClick={() => void open(token.current)}>Повторить</button>

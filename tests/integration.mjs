@@ -34,7 +34,7 @@ try {
   for (const [index, id] of ids.entries()) {
     await db.query("insert into santa.participants (id,name) values ($1,$2)", [id, ["Аня", "Борис", "Саша"][index]]);
     await db.query("insert into santa.wishlists (participant) values ($1)", [id]);
-    await db.query("insert into santa.invites (hash,participant,expires) values ($1,$2,now()+interval '1 hour')",
+    await db.query("insert into santa.invites (hash,participant,expires) values ($1,$2,now()-interval '1 hour')",
       [createHash("sha256").update(tokens[index]).digest("hex"), id]);
   }
   let guest;
@@ -44,12 +44,15 @@ try {
   }
   assert.equal(guest?.status, 401);
   const attempts = await Promise.all([request("session", "POST", "", { token: tokens[0] }), request("session", "POST", "", { token: tokens[0] })]);
-  assert.deepEqual(attempts.map(response => response.status).sort(), [204, 401]);
+  assert.deepEqual(attempts.map(response => response.status).sort(), [204, 204]);
   const cookie = response => {
     assert.equal(response.status, 204);
     return response.headers.get("set-cookie").split(";")[0];
   };
   const anna = cookie(attempts.find(response => response.status === 204));
+  assert.equal((await request("class", "GET", cookie(attempts[1]))).status, 200);
+  await db.query("update santa.invites set revoked=now() where participant=$1", [ids[0]]);
+  assert.equal((await request("session", "POST", "", { token: tokens[0] })).status, 401);
   const boris = cookie(await request("session", "POST", "", { token: tokens[1] }));
   const sasha = cookie(await request("session", "POST", "", { token: tokens[2] }));
   const list = { items: [{ id: randomUUID(), title: "Чай", url: "" }], avoid: "", surprise: false, version: 0 };

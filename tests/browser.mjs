@@ -22,7 +22,7 @@ export async function browserSmoke(origin, tokens) {
     await expect(phone.locator(".envelopes")).toBeVisible();
     const guest = await browser.newPage();
     await guest.goto(origin + "/join#token=" + tokens[0]);
-    await expect(guest.getByRole("main").getByRole("alert")).toContainText("уже использована");
+    await expect(guest.locator(".envelopes")).toBeVisible();
     await guest.close();
     const themeSwitch = phone.getByRole("button", { name: "Светлая тема" });
     await themeSwitch.click();

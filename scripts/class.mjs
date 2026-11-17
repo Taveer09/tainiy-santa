@@ -10,7 +10,7 @@ const sql = postgres(url, { max: 1, prepare: false });
 async function invite(tx, id, origin) {
   const token = randomBytes(32).toString("base64url");
   const hash = createHash("sha256").update(token).digest("hex");
-  await tx`insert into santa.invites (hash, participant, expires) values (${hash}, ${id}, now() + interval '7 days')`;
+  await tx`insert into santa.invites (hash, participant, expires) values (${hash}, ${id}, 'infinity'::timestamptz)`;
   return new URL("/join#token=" + token, origin).href;
 }
 
