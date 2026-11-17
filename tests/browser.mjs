@@ -61,7 +61,7 @@ export async function browserSmoke(origin, tokens) {
 
     const music = phone.getByRole("button", { name: "Музыка", exact: true });
     const nextTrack = phone.getByRole("button", { name: "Следующая песня" });
-    const audio = phone.locator(".vinyl > audio:not([data-horror-audio])");
+    const audio = phone.locator(".vinyl > audio");
     await expect(audio).toHaveAttribute("src", "/music/jingle-bells.mp3");
     await music.click();
     await expect(music).toHaveAttribute("aria-pressed", "true");
@@ -87,7 +87,6 @@ export async function browserSmoke(origin, tokens) {
     await expect(phone.locator(".envelopes")).toBeVisible();
     await themeSwitch.click();
     const html = phone.locator("html");
-    const horrorAudio = phone.locator("[data-horror-audio]");
     await expect(html).toHaveCSS("color-scheme", "light");
     await music.click();
     await expect(music).toHaveAttribute("aria-pressed", "true");
@@ -103,7 +102,8 @@ export async function browserSmoke(origin, tokens) {
     await expect(music).toBeDisabled();
     await phone.keyboard.press("Escape");
     await expect(html).toHaveAttribute("data-horror", "on");
-    await expect.poll(() => horrorAudio.evaluate(player => player.currentTime)).toBeGreaterThan(0);
+    await expect(audio).toHaveAttribute("src", /vsevse-horror\.mp3/);
+    await expect.poll(() => audio.evaluate(player => player.currentTime)).toBeGreaterThan(0);
     if (process.env.SANTA_SCREENSHOTS) {
       await phone.screenshot({ path: process.env.SANTA_SCREENSHOTS + "/horror.png" });
     }
@@ -116,7 +116,7 @@ export async function browserSmoke(origin, tokens) {
     await expect(music).toBeEnabled();
     await expect(phone.getByRole("heading", { name: "Мой вишлист" })).toBeVisible();
     await expect.poll(() => audio.evaluate(player => player.currentTime)).toBeGreaterThan(0);
-    await expect.poll(() => horrorAudio.evaluate(player => player.paused)).toBe(true);
+    await expect(audio).not.toHaveAttribute("src", /vsevse-horror\.mp3/);
     for (let count = 0; count < 8; count++) await nextTrack.click();
     await expect(html).not.toHaveAttribute("data-horror", "on");
     const { roomsBrowser } = await import("./rooms-browser.mjs");

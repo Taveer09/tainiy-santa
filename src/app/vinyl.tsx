@@ -8,6 +8,7 @@ const tracks = [
   { id: "vsevse", name: "VseVse" },
   { id: "vsevse-second-christmas", name: "VseVse · Second Christmas" },
 ] as const;
+const horrorSource = "/music/vsevse-horror.mp3?v=loud";
 const horrorSeenKey = "santa:horror:seen";
 const horrorDuration = 7_000;
 const switchWindow = 15_000;
@@ -22,8 +23,7 @@ const recall = (key: string) => { try { return (key.endsWith(":at") ? sessionSto
 /* A record in the corner. It never starts by itself on a first visit; once switched on it resumes after a reload. */
 export function Vinyl() {
   const audio = useRef<HTMLAudioElement>(null);
-  const horrorAudio = useRef<HTMLAudioElement>(null);
-  const horrorSession = useRef<{ timer: number; resume: boolean } | null>(null);
+  const horrorSession = useRef<{ timer: number; resume: boolean; next: number } | null>(null);
   const [haunted, setHaunted] = useState(false);
   const [horrorAt, setHorrorAt] = useState(0);
   const switchTimes = useRef<number[]>([]);
@@ -78,30 +78,28 @@ export function Vinyl() {
 
     horrorSession.current = null;
     window.clearTimeout(session.timer);
-    horrorAudio.current?.pause();
     delete document.documentElement.dataset.horror;
     setHaunted(false);
 
     const player = audio.current;
-    if (session.resume && player) {
-      void player.play().catch(() => setPlaying(!player.paused));
-    }
+    if (!player) return;
+    player.pause();
+    player.src = trackSource(session.next);
+    if (session.resume) void player.play().catch(() => setPlaying(!player.paused));
   }
 
   useEffect(() => {
-    const sound = horrorAudio.current;
+    const player = audio.current;
     return () => {
       if (horrorSession.current) window.clearTimeout(horrorSession.current.timer);
       horrorSession.current = null;
-      sound?.pause();
+      player?.pause();
       delete document.documentElement.dataset.horror;
     };
   }, []);
 
-  function startHorror(resume: boolean) {
-    const sound = horrorAudio.current;
-    const player = audio.current;
-    if (!sound || !player || !motionOn() || horrorSeen.current) return false;
+  function startHorror(player: HTMLAudioElement, resume: boolean, next: number) {
+    if (!motionOn() || horrorSeen.current) return false;
     try {
       if (sessionStorage.getItem(horrorSeenKey)) return false;
     } catch { /* fall back to the in-page flag */ }
@@ -112,13 +110,13 @@ export function Vinyl() {
 
     horrorSeen.current = true;
     try { sessionStorage.setItem(horrorSeenKey, "1"); } catch { /* storage is optional */ }
-    sound.volume = player.volume;
-    sound.currentTime = 0;
-    horrorSession.current = { resume, timer: window.setTimeout(finishHorror, horrorDuration) };
+    horrorSession.current = { resume, next, timer: window.setTimeout(finishHorror, horrorDuration) };
     document.documentElement.dataset.horror = "on";
     setHorrorAt(0);
     setHaunted(true);
-    void sound.play().catch(() => undefined);
+    // Keep playback on the same element, including Safari's per-element permission.
+    player.src = horrorSource;
+    void player.play().catch(() => setPlaying(false));
     return true;
   }
 
@@ -134,20 +132,23 @@ export function Vinyl() {
     store("santa:music:track", tracks[next].id);
     store("santa:music:at", "0");
     store("santa:music", resume ? "on" : "off");
+    if (startHorror(player, resume, next)) return;
     player.src = trackSource(next);
-    if (!startHorror(resume) && resume) player.play().catch(() => setPlaying(!player.paused));
+    if (resume) void player.play().catch(() => setPlaying(!player.paused));
   }
 
   const audible = haunted || playing;
   return <div className="vinyl" data-playing={audible || undefined}>
-    <audio ref={horrorAudio} data-horror-audio src="/music/vsevse-horror.mp3?v=uncanny" preload="none"
-      onTimeUpdate={event => setHorrorAt(Math.floor(event.currentTarget.currentTime))} />
-    <audio ref={audio} src={trackSource(0)} loop preload="none"
-      onPlay={() => { setPlaying(true); store("santa:music", "on"); }}
+    <audio ref={audio} src={trackSource(0)} loop={!haunted} preload="none"
+      onPlay={() => { if (!horrorSession.current) { setPlaying(true); store("santa:music", "on"); } }}
       onPause={() => setPlaying(false)}
-      onLoadedMetadata={event => setLength(event.currentTarget.duration)}
+      onLoadedMetadata={event => { if (!horrorSession.current) setLength(event.currentTarget.duration); }}
       onTimeUpdate={event => {
         const now = event.currentTarget.currentTime;
+        if (horrorSession.current) {
+          setHorrorAt(Math.floor(now));
+          return;
+        }
         if (Math.floor(now) === Math.floor(at)) return;
         setAt(now);
         store("santa:music:at", String(now));
@@ -163,7 +164,6 @@ export function Vinyl() {
         setVolume(next);
         store("santa:music:volume", String(next));
         if (audio.current) audio.current.volume = next;
-        if (horrorAudio.current) horrorAudio.current.volume = next;
       }} /></label>
     </div>
     <button type="button" className="next-track" disabled={haunted} aria-label="Следующая песня" title="Следующая песня" onClick={nextTrack}>
