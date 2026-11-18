@@ -105,6 +105,11 @@ textarea { min-height: 6.5rem; resize: vertical; }
 .push-settings { justify-content: flex-start; flex-wrap: wrap; }
 .push-settings:not(:empty) { margin: 0 0 .75rem; }
 .push-settings p { margin: 0; color: var(--dim); font-size: .85rem; }
+.push-toggle { display: inline-flex; align-items: center; justify-content: center; gap: .55rem; }
+.push-toggle svg { flex: none; }
+@media (max-width: 480px) {
+  .push-toggle { width: 100%; }
+}
 .count { color: var(--dim); font-size: .75rem; font-variant-numeric: tabular-nums; }
 .hint { color: var(--dim); font-size: .8rem; }
 .blank { color: var(--dim); }

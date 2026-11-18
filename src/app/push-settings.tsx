@@ -117,7 +117,10 @@ export function PushSettings({ request }: { request: typeof api }) {
   }
 
   return <div className="row push-settings">
-    {setup && <button className="quiet" type="button" disabled={busy || blocked} onClick={toggle}>
+    {setup && <button className={setup.enabled ? "push-toggle" : "push-toggle primary"} type="button" disabled={busy || blocked} onClick={toggle}>
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />
+      </svg>
       {setup.enabled ? "Выключить уведомления" : "Включить уведомления"}
     </button>}
     {message && <p role="status">{message}</p>}
