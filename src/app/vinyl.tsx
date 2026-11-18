@@ -10,7 +10,7 @@ const tracks = [
   { id: "vsevse-second-christmas", name: "VseVse · Second Christmas" },
 ] as const;
 const horrorSource = "/music/vsevse-horror.mp3?v=signal-loss";
-const horrorFrames = "/horror/video-stills.webp";
+const horrorFrames = "/horror/screamer-stills.webp";
 const horrorSeenKey = "santa:horror:seen:bass-vocal";
 const horrorDuration = 10_000;
 const switchWindow = 15_000;

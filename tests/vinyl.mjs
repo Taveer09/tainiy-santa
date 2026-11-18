@@ -109,7 +109,7 @@ for (const [name, engine, executablePath] of engines) {
       json: { me: { id: "tester", name: "Тестер" }, members: [], canPreviewHorror: true },
     }));
     await preview.addInitScript(() => { Math.random = () => .99; });
-    const stills = preview.waitForResponse(response => response.url().endsWith("/horror/video-stills.webp"));
+    const stills = preview.waitForResponse(response => response.url().endsWith("/horror/screamer-stills.webp"));
     await preview.goto(origin);
     expect((await stills).status()).toBe(200);
     const test = preview.getByRole("button", { name: "Тест пасхалки" });
@@ -129,9 +129,9 @@ for (const [name, engine, executablePath] of engines) {
         return getComputedStyle(node).backgroundPositionY;
       };
       return {
-        first: Array.from({ length: 10 }, (_, index) => positionAt(index * 900 + 1)),
-        last: Array.from({ length: 10 }, (_, index) => positionAt(index * 900 + 899)),
-        repeated: [positionAt(9001), positionAt(9901)],
+        first: Array.from({ length: 10 }, (_, index) => positionAt(index * 300 + 1)),
+        last: Array.from({ length: 10 }, (_, index) => positionAt(index * 300 + 299)),
+        repeated: [positionAt(3001), positionAt(3301)],
       };
     });
     expect(new Set(first).size).toBe(10);
