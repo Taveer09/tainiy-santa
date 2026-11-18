@@ -8,8 +8,8 @@ const tracks = [
   { id: "vsevse", name: "VseVse" },
   { id: "vsevse-second-christmas", name: "VseVse · Second Christmas" },
 ] as const;
-const horrorSource = "/music/vsevse-horror.mp3?v=trim10";
-const horrorSeenKey = "santa:horror:seen";
+const horrorSource = "/music/vsevse-horror.mp3?v=bass-vocal";
+const horrorSeenKey = "santa:horror:seen:bass-vocal";
 const horrorDuration = 10_000;
 const switchWindow = 15_000;
 const switchThreshold = 8;
@@ -23,8 +23,11 @@ const recall = (key: string) => { try { return (key.endsWith(":at") ? sessionSto
 /* A record in the corner. It never starts by itself on a first visit; once switched on it resumes after a reload. */
 export function Vinyl() {
   const audio = useRef<HTMLAudioElement>(null);
-  const horrorSession = useRef<{ timer: number; resume: boolean; next: number } | null>(null);
+  const horrorSession = useRef<{ timer: number; resume: boolean; next: number; started: boolean } | null>(null);
   const [haunted, setHaunted] = useState(false);
+  const [horrorLoading, setHorrorLoading] = useState(false);
+  const [horrorError, setHorrorError] = useState("");
+  const failedHorror = useRef<{ next: number } | null>(null);
   const [horrorAt, setHorrorAt] = useState(0);
   const switchTimes = useRef<number[]>([]);
   const horrorSeen = useRef(false);
@@ -80,6 +83,7 @@ export function Vinyl() {
     window.clearTimeout(session.timer);
     delete document.documentElement.dataset.horror;
     setHaunted(false);
+    setHorrorLoading(false);
 
     const player = audio.current;
     if (!player) return;
@@ -108,16 +112,47 @@ export function Vinyl() {
     switchTimes.current.push(now);
     if (switchTimes.current.length < switchThreshold || Math.random() >= horrorChance) return false;
 
+    playHorror(player, resume, next);
+    return true;
+  }
+
+  function failHorror() {
+    const session = horrorSession.current;
+    if (!session) return;
+    failedHorror.current = { next: session.next };
+    setHorrorError("Не удалось включить Horror.");
+    finishHorror();
+  }
+
+  function playHorror(player: HTMLAudioElement, resume: boolean, next: number) {
+    failedHorror.current = null;
+    setHorrorError("");
+    setHorrorLoading(true);
+    setHorrorAt(0);
+    horrorSession.current = {
+      resume, next, started: false,
+      timer: window.setTimeout(failHorror, 30_000),
+    };
+    // Safari grants playback per media element. Reuse the record's audio.
+    player.src = horrorSource;
+    player.load();
+    const session = horrorSession.current;
+    void player.play().catch(() => {
+      if (horrorSession.current === session) failHorror();
+    });
+  }
+
+  function horrorPlaying() {
+    const session = horrorSession.current;
+    if (!session || session.started) return;
+    window.clearTimeout(session.timer);
+    session.started = true;
+    session.timer = window.setTimeout(finishHorror, horrorDuration);
     horrorSeen.current = true;
     try { sessionStorage.setItem(horrorSeenKey, "1"); } catch { /* storage is optional */ }
-    horrorSession.current = { resume, next, timer: window.setTimeout(finishHorror, horrorDuration) };
     document.documentElement.dataset.horror = "on";
-    setHorrorAt(0);
+    setHorrorLoading(false);
     setHaunted(true);
-    // Keep playback on the same element, including Safari's per-element permission.
-    player.src = horrorSource;
-    void player.play().catch(() => setPlaying(false));
-    return true;
   }
 
   function nextTrack() {
@@ -138,8 +173,11 @@ export function Vinyl() {
   }
 
   const audible = haunted || playing;
+  const locked = haunted || horrorLoading;
   return <div className="vinyl" data-playing={audible || undefined}>
-    <audio ref={audio} src={trackSource(0)} loop={!haunted} preload="none"
+    <audio ref={audio} src={trackSource(0)} loop={!locked} preload="none"
+      onPlaying={horrorPlaying}
+      onError={() => { if (horrorSession.current) failHorror(); }}
       onPlay={() => { if (!horrorSession.current) { setPlaying(true); store("santa:music", "on"); } }}
       onPause={() => setPlaying(false)}
       onLoadedMetadata={event => { if (!horrorSession.current) setLength(event.currentTarget.duration); }}
@@ -156,7 +194,7 @@ export function Vinyl() {
     <div className="now">
       <span className="bars" aria-hidden="true"><i /><i /><i /></span>
       <span className="track">
-        <span aria-live="polite">{haunted ? "VseVse · Horror" : tracks[track].name}</span>{" "}
+        <span aria-live="polite">{horrorLoading ? "Загружаем Horror…" : haunted ? "VseVse · Horror" : tracks[track].name}</span>{" "}
         <span className="time">{haunted ? `${clock(horrorAt)} / ${clock(horrorDuration / 1000)}` : clock(at) + (length ? " / " + clock(length) : "")}</span>
       </span>
       <label><span className="sr">Громкость</span><input type="range" min="0" max="1" step="0.05" value={volume} onChange={event => {
@@ -166,10 +204,17 @@ export function Vinyl() {
         if (audio.current) audio.current.volume = next;
       }} /></label>
     </div>
-    <button type="button" className="next-track" disabled={haunted} aria-label="Следующая песня" title="Следующая песня" onClick={nextTrack}>
+    {horrorError && <div className="music-error" role="alert">
+      <span>{horrorError}</span>
+      <button type="button" disabled={locked} onClick={() => {
+        const retry = failedHorror.current;
+        if (audio.current && retry) playHorror(audio.current, !audio.current.paused, retry.next);
+      }}>Повторить звук</button>
+    </div>}
+    <button type="button" className="next-track" disabled={locked} aria-label="Следующая песня" title="Следующая песня" onClick={nextTrack}>
       <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3 2.5v11L11 8zM12 2.5h2v11h-2z" /></svg>
     </button>
-    <button type="button" className="disc" disabled={haunted} aria-pressed={audible} aria-label="Музыка" title={audible ? "Пауза" : "Включить музыку"} onClick={() => {
+    <button type="button" className="disc" disabled={locked} aria-pressed={audible} aria-label="Музыка" title={audible ? "Пауза" : "Включить музыку"} onClick={() => {
       const player = audio.current;
       if (!player || horrorSession.current) return;
       pendingResume.current?.();

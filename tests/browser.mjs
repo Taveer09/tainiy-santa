@@ -102,7 +102,7 @@ export async function browserSmoke(origin, tokens) {
     await expect(music).toBeDisabled();
     await phone.keyboard.press("Escape");
     await expect(html).toHaveAttribute("data-horror", "on");
-    await expect(audio).toHaveAttribute("src", "/music/vsevse-horror.mp3?v=trim10");
+    await expect(audio).toHaveAttribute("src", "/music/vsevse-horror.mp3?v=bass-vocal");
     await expect.poll(() => audio.evaluate(player => player.currentTime)).toBeGreaterThan(0);
     if (process.env.SANTA_SCREENSHOTS) {
       await phone.screenshot({ path: process.env.SANTA_SCREENSHOTS + "/horror.png" });

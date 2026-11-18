@@ -409,3 +409,21 @@ textarea { min-height: 6.5rem; resize: vertical; }
 @media (prefers-reduced-motion: reduce) {
   :root:not([data-fx="on"]) *, :root:not([data-fx="on"]) *::before, :root:not([data-fx="on"]) *::after { animation: none !important; transition-duration: .01ms !important; }
 }
+
+.music-error {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + .75rem);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+  width: max-content;
+  max-width: min(24rem, calc(100vw - 2rem));
+  padding: .65rem;
+  border: 1px solid var(--rule-hi);
+  border-radius: 5px;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: .78rem;
+}
