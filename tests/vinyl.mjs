@@ -35,7 +35,7 @@ for (const [name, engine, executablePath] of engines) {
     await expect(next).toBeDisabled();
     release();
     await expect(page.locator("html")).toHaveAttribute("data-horror", "on");
-    await expect(audio).toHaveAttribute("src", "/music/vsevse-horror.mp3?v=bass-vocal");
+    await expect(audio).toHaveAttribute("src", "/music/vsevse-horror.mp3?v=uncanny-front");
     await expect.poll(() => audio.evaluate(player => player.currentTime)).toBeGreaterThan(0);
     await expect.poll(() => audio.evaluate(player => player.duration)).toBeCloseTo(10, 1);
     const output = await audio.evaluate(async player => {
@@ -76,7 +76,33 @@ for (const [name, engine, executablePath] of engines) {
     await expect(failed.locator("html")).toHaveAttribute("data-horror", "on");
     await expect.poll(() => failed.locator("audio").evaluate(player => player.currentTime)).toBeGreaterThan(0);
     await failed.close();
-    console.log(name + ": delayed loading, audible output, ten-second scene and error retry passed");
+    const automatic = await browser.newPage();
+    await automatic.goto(origin);
+    await expect(automatic.locator("html")).toHaveAttribute("data-fx", "on");
+    await automatic.getByRole("button", { name: "Музыка", exact: true }).click();
+    const automaticAudio = automatic.locator(".vinyl > audio");
+    await expect.poll(() => automaticAudio.evaluate(player => player.currentTime)).toBeGreaterThan(0);
+    await automaticAudio.evaluate(player => { player.currentTime = 2; });
+    await automatic.evaluate(() => { Math.random = () => .069; });
+    await automatic.locator("main h1").click();
+    await expect(automatic.locator("html")).toHaveAttribute("data-horror", "on");
+    await expect.poll(() => automaticAudio.evaluate(player => player.currentTime)).toBeGreaterThan(0);
+    await expect(automatic.locator("html")).not.toHaveAttribute("data-horror", "on", { timeout: 12_000 });
+    await expect(automaticAudio).toHaveAttribute("src", "/music/jingle-bells.mp3?v=trim");
+    await expect.poll(() => automaticAudio.evaluate(player => player.currentTime)).toBeGreaterThanOrEqual(2);
+    await automatic.close();
+
+    const noSurprise = await browser.newPage();
+    await noSurprise.goto(origin);
+    await expect(noSurprise.locator("html")).toHaveAttribute("data-fx", "on");
+    await noSurprise.evaluate(() => { Math.random = () => .07; });
+    await noSurprise.locator("main h1").click();
+    await expect(noSurprise.locator("html")).not.toHaveAttribute("data-horror", "on");
+    await noSurprise.evaluate(() => { Math.random = () => 0; });
+    await noSurprise.locator("main h1").click();
+    await expect(noSurprise.locator("audio")).toHaveAttribute("src", "/music/jingle-bells.mp3?v=trim");
+    await noSurprise.close();
+    console.log(name + ": loading, sound, retry, automatic 7% chance and playback restoration passed");
   } finally {
     await browser.close();
   }

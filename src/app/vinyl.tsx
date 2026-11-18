@@ -8,12 +8,13 @@ const tracks = [
   { id: "vsevse", name: "VseVse" },
   { id: "vsevse-second-christmas", name: "VseVse · Second Christmas" },
 ] as const;
-const horrorSource = "/music/vsevse-horror.mp3?v=bass-vocal";
+const horrorSource = "/music/vsevse-horror.mp3?v=uncanny-front";
 const horrorSeenKey = "santa:horror:seen:bass-vocal";
 const horrorDuration = 10_000;
 const switchWindow = 15_000;
 const switchThreshold = 8;
 const horrorChance = .20;
+const automaticHorrorChance = .07;
 const trackSource = (index: number) => `/music/${tracks[index].id}.mp3?v=trim`;
 
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
@@ -23,7 +24,7 @@ const recall = (key: string) => { try { return (key.endsWith(":at") ? sessionSto
 /* A record in the corner. It never starts by itself on a first visit; once switched on it resumes after a reload. */
 export function Vinyl() {
   const audio = useRef<HTMLAudioElement>(null);
-  const horrorSession = useRef<{ timer: number; resume: boolean; next: number; started: boolean } | null>(null);
+  const horrorSession = useRef<{ timer: number; resume: boolean; next: number; started: boolean; from: number } | null>(null);
   const [haunted, setHaunted] = useState(false);
   const [horrorLoading, setHorrorLoading] = useState(false);
   const [horrorError, setHorrorError] = useState("");
@@ -31,6 +32,8 @@ export function Vinyl() {
   const [horrorAt, setHorrorAt] = useState(0);
   const switchTimes = useRef<number[]>([]);
   const horrorSeen = useRef(false);
+  const automaticChecked = useRef(false);
+  const resumeFrom = useRef<number | null>(null);
   const [track, setTrack] = useState(0);
   const pendingResume = useRef<(() => void) | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -88,6 +91,7 @@ export function Vinyl() {
     const player = audio.current;
     if (!player) return;
     player.pause();
+    resumeFrom.current = session.from;
     player.src = trackSource(session.next);
     if (session.resume) void player.play().catch(() => setPlaying(!player.paused));
   }
@@ -102,11 +106,37 @@ export function Vinyl() {
     };
   }, []);
 
-  function startHorror(player: HTMLAudioElement, resume: boolean, next: number) {
-    if (!motionOn() || horrorSeen.current) return false;
+  function canPlayHorror() {
+    if (!motionOn() || horrorSeen.current || horrorSession.current) return false;
     try {
-      if (sessionStorage.getItem(horrorSeenKey)) return false;
-    } catch { /* fall back to the in-page flag */ }
+      return !sessionStorage.getItem(horrorSeenKey);
+    } catch { return true; }
+  }
+
+  useEffect(() => {
+    const surprise = (event: Event) => {
+      if (!event.isTrusted || automaticChecked.current || !canPlayHorror()) return;
+      if (event instanceof KeyboardEvent && event.key !== "Enter" && event.key !== " ") return;
+      if (event.target instanceof Element && event.target.closest(
+        ".vinyl, .statusline, input, textarea, select, [contenteditable=true]"
+      )) return;
+      automaticChecked.current = true;
+      if (Math.random() >= automaticHorrorChance) return;
+      const player = audio.current;
+      if (!player) return;
+      pendingResume.current?.();
+      playHorror(player, !player.paused, track, player.currentTime);
+    };
+    document.addEventListener("click", surprise);
+    document.addEventListener("keydown", surprise);
+    return () => {
+      document.removeEventListener("click", surprise);
+      document.removeEventListener("keydown", surprise);
+    };
+  }, [track]);
+
+  function startHorror(player: HTMLAudioElement, resume: boolean, next: number) {
+    if (!canPlayHorror()) return false;
     const now = performance.now();
     switchTimes.current = switchTimes.current.filter(time => now - time <= switchWindow);
     switchTimes.current.push(now);
@@ -124,13 +154,13 @@ export function Vinyl() {
     finishHorror();
   }
 
-  function playHorror(player: HTMLAudioElement, resume: boolean, next: number) {
+  function playHorror(player: HTMLAudioElement, resume: boolean, next: number, from = 0) {
     failedHorror.current = null;
     setHorrorError("");
     setHorrorLoading(true);
     setHorrorAt(0);
     horrorSession.current = {
-      resume, next, started: false,
+      resume, next, started: false, from,
       timer: window.setTimeout(failHorror, 30_000),
     };
     // Safari grants playback per media element. Reuse the record's audio.
@@ -180,7 +210,15 @@ export function Vinyl() {
       onError={() => { if (horrorSession.current) failHorror(); }}
       onPlay={() => { if (!horrorSession.current) { setPlaying(true); store("santa:music", "on"); } }}
       onPause={() => setPlaying(false)}
-      onLoadedMetadata={event => { if (!horrorSession.current) setLength(event.currentTarget.duration); }}
+      onLoadedMetadata={event => {
+        if (horrorSession.current) return;
+        const player = event.currentTarget;
+        setLength(player.duration);
+        if (resumeFrom.current !== null) {
+          player.currentTime = resumeFrom.current;
+          resumeFrom.current = null;
+        }
+      }}
       onTimeUpdate={event => {
         const now = event.currentTarget.currentTime;
         if (horrorSession.current) {
