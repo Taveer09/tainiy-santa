@@ -35,10 +35,9 @@ for (const [name, engine, executablePath] of engines) {
     await expect(next).toBeDisabled();
     release();
     await expect(page.locator("html")).toHaveAttribute("data-horror", "on");
-    await expect(audio).toHaveAttribute("src", "/music/vsevse-horror.mp3?v=montage");
+    await expect(audio).toHaveAttribute("src", "/music/vsevse-horror.mp3?v=signal-loss");
     await expect.poll(() => audio.evaluate(player => player.currentTime)).toBeGreaterThan(0);
-    // WebKit includes the MP3 encoder padding in the reported media duration.
-    await expect.poll(() => audio.evaluate(player => player.duration)).toBeCloseTo(5.5, 1);
+    await expect.poll(() => audio.evaluate(player => player.duration)).toBeCloseTo(10, 1);
     const output = await audio.evaluate(async player => {
       const { context, analyser } = window.vinylOutput;
       let peak = 0;
@@ -110,32 +109,36 @@ for (const [name, engine, executablePath] of engines) {
       json: { me: { id: "tester", name: "Тестер" }, members: [], canPreviewHorror: true },
     }));
     await preview.addInitScript(() => { Math.random = () => .99; });
+    const stills = preview.waitForResponse(response => response.url().endsWith("/horror/video-stills.webp"));
     await preview.goto(origin);
+    expect((await stills).status()).toBe(200);
     const test = preview.getByRole("button", { name: "Тест пасхалки" });
     const root = preview.locator("html");
     const scene = preview.locator(".horror-scene");
-    await root.evaluate(node => {
-      let start;
-      new MutationObserver(() => {
-        if (node.dataset.horror === "on") start = performance.now();
-        else if (start !== undefined) window.horrorElapsed = performance.now() - start;
-      }).observe(node, { attributeFilter: ["data-horror"] });
-    });
     await test.click();
     await expect(root).toHaveAttribute("data-horror", "on");
     await expect(test).toBeDisabled();
-    await expect(scene.locator(".horror-frame")).toHaveCount(4);
-    await expect(scene).toHaveText("");
-    await expect(scene.locator(".horror-impact")).toHaveCSS("animation-duration", "5.5s");
-    const opacity = selector => scene.locator(selector).evaluate(frame => Number(getComputedStyle(frame).opacity));
-    await expect.poll(() => opacity(".horror-forest")).toBeGreaterThan(.4);
-    await expect.poll(() => opacity(".horror-masks")).toBeGreaterThan(.4);
-    await expect.poll(() => opacity(".horror-figure")).toBeGreaterThan(.4);
+    await expect(scene.locator(".horror-doorway, .horror-signal")).toHaveCount(0);
+    const slideshow = scene.locator(".horror-slideshow");
+    await expect(slideshow).toHaveCSS("opacity", "0.5");
+    const { first, last, repeated } = await slideshow.evaluate(node => {
+      const animation = node.getAnimations().find(animation => animation.animationName === "slideshow-cuts");
+      animation.pause();
+      const positionAt = time => {
+        animation.currentTime = time;
+        return getComputedStyle(node).backgroundPositionY;
+      };
+      return {
+        first: Array.from({ length: 10 }, (_, index) => positionAt(index * 900 + 1)),
+        last: Array.from({ length: 10 }, (_, index) => positionAt(index * 900 + 899)),
+        repeated: [positionAt(9001), positionAt(9901)],
+      };
+    });
+    expect(new Set(first).size).toBe(10);
+    expect(last).toEqual(first);
+    expect(repeated).toEqual(first.slice(0, 2));
     await expect.poll(() => preview.locator("audio").evaluate(player => player.currentTime)).toBeGreaterThan(0);
     await expect(root).not.toHaveAttribute("data-horror", "on", { timeout: 12_000 });
-    const elapsed = await preview.evaluate(() => window.horrorElapsed);
-    expect(elapsed).toBeGreaterThanOrEqual(5400);
-    expect(elapsed).toBeLessThan(5900);
     await test.click();
     await expect(root).toHaveAttribute("data-horror", "on");
     await preview.goto(origin + "/rooms");
