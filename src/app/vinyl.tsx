@@ -1,6 +1,8 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { api } from "./request";
 import { Sprite, motionOn } from "./scene";
 
 const tracks = [
@@ -8,7 +10,7 @@ const tracks = [
   { id: "vsevse", name: "VseVse" },
   { id: "vsevse-second-christmas", name: "VseVse · Second Christmas" },
 ] as const;
-const horrorSource = "/music/vsevse-horror.mp3?v=uncanny-front";
+const horrorSource = "/music/vsevse-horror.mp3?v=signal-loss";
 const horrorSeenKey = "santa:horror:seen:bass-vocal";
 const horrorDuration = 10_000;
 const switchWindow = 15_000;
@@ -23,6 +25,7 @@ const recall = (key: string) => { try { return (key.endsWith(":at") ? sessionSto
 
 /* A record in the corner. It never starts by itself on a first visit; once switched on it resumes after a reload. */
 export function Vinyl() {
+  const isClass = usePathname() === "/";
   const audio = useRef<HTMLAudioElement>(null);
   const horrorSession = useRef<{ timer: number; resume: boolean; next: number; started: boolean; from: number } | null>(null);
   const [haunted, setHaunted] = useState(false);
@@ -40,6 +43,19 @@ export function Vinyl() {
   const [at, setAt] = useState(0);
   const [length, setLength] = useState(0);
   const [volume, setVolume] = useState(0.6);
+  const [canPreviewHorror, setCanPreviewHorror] = useState(false);
+
+  useEffect(() => {
+    if (!isClass) {
+      setCanPreviewHorror(false);
+      return;
+    }
+    let active = true;
+    void api("horror-preview").then(() => {
+      if (active) setCanPreviewHorror(true);
+    }).catch(() => undefined);
+    return () => { active = false; };
+  }, [isClass]);
 
   useEffect(() => {
     const player = audio.current;
@@ -207,11 +223,11 @@ export function Vinyl() {
   return <div className="vinyl" data-playing={audible || undefined}>
     {haunted && <div className="horror-scene" aria-hidden="true">
       <div className="horror-vignette" />
-      <div className="horror-doorway"><span className="door-gap" /><span className="door-light" /><img className="horror-bakha" src="/bakha-horror.png" alt="" /></div>
+      <div className="horror-doorway"><span className="door-gap" /><span className="door-light" /></div>
       <div className="vhs-marker"><span>▶ PLAY</span><span>SP &nbsp; CH 666</span></div>
       <div className="vhs-timecode">REC <span>●</span> &nbsp; 00:00:0{Math.min(horrorAt, 9)}</div>
-      <div className="horror-signal"><span>запись повреждена</span><strong>НЕ ОТКРЫВАЙ</strong><small>оно уже за дверью</small></div>
-      <div className="horror-interference" /><div className="vhs-tracking" /><div className="vhs-noise" />
+      <div className="horror-signal"><span>запись повреждена</span><strong>НЕ ОТКРЫВАЙ</strong></div>
+      <div className="vhs-tracking" /><div className="vhs-noise" />
     </div>}
     <audio ref={audio} src={trackSource(0)} loop={!locked} preload="none"
       onPlaying={horrorPlaying}
@@ -257,6 +273,12 @@ export function Vinyl() {
         if (audio.current && retry) playHorror(audio.current, !audio.current.paused, retry.next);
       }}>Повторить звук</button>
     </div>}
+    {isClass && canPreviewHorror && <button type="button" className="horror-preview" disabled={locked} onClick={() => {
+      const player = audio.current;
+      if (!player || horrorSession.current) return;
+      pendingResume.current?.();
+      playHorror(player, !player.paused, track, player.currentTime);
+    }}>Тест пасхалки</button>}
     <button type="button" className="next-track" disabled={locked} aria-label="Следующая песня" title="Следующая песня" onClick={nextTrack}>
       <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3 2.5v11L11 8zM12 2.5h2v11h-2z" /></svg>
     </button>

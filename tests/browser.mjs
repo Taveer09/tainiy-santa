@@ -6,6 +6,7 @@ export async function browserSmoke(origin, tokens) {
     const phoneContext = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
     const phone = await phoneContext.newPage();
     const desktop = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    for (const page of [phone, desktop]) await page.addInitScript(() => { Math.random = () => .5; });
     const warmup = await browser.newPage();
     await warmup.goto(origin + "/join");
     await expect(warmup.getByText("Открой личную ссылку от организатора.", { exact: true })).toBeVisible();
@@ -32,6 +33,23 @@ export async function browserSmoke(origin, tokens) {
     await expect(themeSwitch).toHaveAttribute("aria-pressed", "true");
     await expect(phone.locator("html")).toHaveCSS("color-scheme", "light");
     await expect(desktop.locator("html")).toHaveCSS("color-scheme", "dark");
+    const envelope = desktop.locator(".envelope").last();
+    const hang = envelope.locator(".hang");
+    await expect.poll(() => hang.evaluate(node => node.getAnimations().every(animation => animation.playState === "finished"))).toBe(true);
+    for (let attempt = 0; attempt < 3; attempt++) {
+      await envelope.hover();
+      await expect(hang).toHaveCSS("opacity", "1");
+      await desktop.mouse.move(0, 0);
+      const opacities = await hang.evaluate(async node => {
+        const samples = [];
+        for (let frame = 0; frame < 8; frame++) {
+          await new Promise(requestAnimationFrame);
+          samples.push(getComputedStyle(node).opacity);
+        }
+        return samples;
+      });
+      expect(opacities).toEqual(Array(8).fill("1"));
+    }
     if (process.env.SANTA_SCREENSHOTS) {
       await phone.screenshot({ path: process.env.SANTA_SCREENSHOTS + "/mobile.png", fullPage: true });
       await desktop.screenshot({ path: process.env.SANTA_SCREENSHOTS + "/desktop.png", fullPage: true });
@@ -102,7 +120,7 @@ export async function browserSmoke(origin, tokens) {
     await expect(music).toBeDisabled();
     await phone.keyboard.press("Escape");
     await expect(html).toHaveAttribute("data-horror", "on");
-    await expect(audio).toHaveAttribute("src", "/music/vsevse-horror.mp3?v=uncanny-front");
+    await expect(audio).toHaveAttribute("src", "/music/vsevse-horror.mp3?v=signal-loss");
     await expect.poll(() => audio.evaluate(player => player.currentTime)).toBeGreaterThan(0);
     if (process.env.SANTA_SCREENSHOTS) {
       await phone.screenshot({ path: process.env.SANTA_SCREENSHOTS + "/horror.png" });

@@ -35,7 +35,7 @@ for (const [name, engine, executablePath] of engines) {
     await expect(next).toBeDisabled();
     release();
     await expect(page.locator("html")).toHaveAttribute("data-horror", "on");
-    await expect(audio).toHaveAttribute("src", "/music/vsevse-horror.mp3?v=uncanny-front");
+    await expect(audio).toHaveAttribute("src", "/music/vsevse-horror.mp3?v=signal-loss");
     await expect.poll(() => audio.evaluate(player => player.currentTime)).toBeGreaterThan(0);
     await expect.poll(() => audio.evaluate(player => player.duration)).toBeCloseTo(10, 1);
     const output = await audio.evaluate(async player => {
@@ -101,8 +101,29 @@ for (const [name, engine, executablePath] of engines) {
     await noSurprise.evaluate(() => { Math.random = () => 0; });
     await noSurprise.locator("main h1").click();
     await expect(noSurprise.locator("audio")).toHaveAttribute("src", "/music/jingle-bells.mp3?v=trim");
+    await expect(noSurprise.getByRole("button", { name: "Тест пасхалки" })).toHaveCount(0);
     await noSurprise.close();
-    console.log(name + ": loading, sound, retry, automatic 7% chance and playback restoration passed");
+
+    const preview = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await preview.route("**/api/horror-preview", route => route.fulfill({ status: 204 }));
+    await preview.addInitScript(() => { Math.random = () => .99; });
+    await preview.goto(origin);
+    const test = preview.getByRole("button", { name: "Тест пасхалки" });
+    const root = preview.locator("html");
+    const scene = preview.locator(".horror-scene");
+    await test.click();
+    await expect(root).toHaveAttribute("data-horror", "on");
+    await expect(test).toBeDisabled();
+    await expect(scene.locator("img")).toHaveCount(0);
+    await expect(scene.locator(".door-gap")).toBeAttached();
+    await expect.poll(() => preview.locator("audio").evaluate(player => player.currentTime)).toBeGreaterThan(0);
+    await expect(root).not.toHaveAttribute("data-horror", "on", { timeout: 12_000 });
+    await test.click();
+    await expect(root).toHaveAttribute("data-horror", "on");
+    await preview.goto(origin + "/rooms");
+    await expect(test).toHaveCount(0);
+    await preview.close();
+    console.log(name + ": loading, sound, retry, automatic and repeatable manual triggers, playback restoration passed");
   } finally {
     await browser.close();
   }

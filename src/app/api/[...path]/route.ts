@@ -15,6 +15,10 @@ const unauthorized = () => error(401, "Войдите по личному при
 const cookieOptions = { httpOnly: true, sameSite: "lax" as const, secure: process.env.NODE_ENV === "production", path: "/" };
 const empty = () => new NextResponse(null, { status: 204, headers });
 const uuid = z.uuid();
+const horrorTesters = new Set([
+  "5b1479f7-16fd-40d9-9c73-20bf8e53d787", // Али
+  "97edbc46-7a15-4036-819b-3f37a1c5ae65", // Тамерлан
+]);
 
 async function handle(request: NextRequest, context: { params: Promise<{ path: string[] }> }) {
   const path = (await context.params).path.join("/");
@@ -60,6 +64,10 @@ async function handle(request: NextRequest, context: { params: Promise<{ path: s
         and exists (select from santa.event where closed_at is null)
     `;
     if (!me) return unauthorized();
+
+    if (path === "horror-preview" && method === "GET") {
+      return horrorTesters.has(me.id) ? empty() : error(403, "Ручной запуск недоступен");
+    }
 
     if (path === "class" && method === "GET") {
       const members = await sql`

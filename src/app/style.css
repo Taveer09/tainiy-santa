@@ -159,7 +159,7 @@ textarea { min-height: 6.5rem; resize: vertical; }
 .cord path { fill: none; stroke: var(--cable); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .cord .bulb { top: 16px; left: 25%; }
 .cord .bulb + .bulb { left: 75%; }
-.hang { position: relative; display: block; transform: rotate(var(--tilt)); transform-origin: 50% 0; }
+.hang { position: relative; display: block; transform: rotate(var(--tilt)); transform-origin: 50% 0; transition: transform 200ms var(--ease); }
 .pin { position: absolute; z-index: 1; left: 50%; top: -12px; width: 9px; height: 21px; margin-left: -4.5px; border-radius: 2px; background: linear-gradient(90deg, #b88d53, #e0bd86 45%, #b88d53); box-shadow: 0 2px 3px rgba(0, 0, 0, .45); }
 .pin::after { content: ""; position: absolute; inset: 8px -1px auto; height: 2px; background: #70767e; }
 .env { position: relative; isolation: isolate; display: block; overflow: hidden; padding: 78px .7rem .6rem; border-radius: 3px; color: var(--e-ink); background:
@@ -191,10 +191,10 @@ textarea { min-height: 6.5rem; resize: vertical; }
   linear-gradient(to bottom left, transparent calc(50% - .7px), var(--ghost) 50%, transparent calc(50% + .7px)) right top / 50% 58px no-repeat; }
 .envelope[data-state="empty"] .flap { display: none; }
 
-.intro .hang { animation: drop 780ms var(--ease) both; animation-delay: var(--delay); }
+.intro .hang { animation: drop 780ms var(--ease) backwards; animation-delay: var(--delay); }
 @media (hover: hover) and (pointer: fine) {
   .envelope:hover:not(:disabled) { border-color: transparent; color: inherit; }
-  .envelope:hover:not(:disabled) .hang { animation: nudge 900ms var(--ease); }
+  .envelope:hover:not(:disabled) .hang { transform: rotate(calc(var(--tilt) + 2deg)); }
 }
 
 /* Paper: a squared notebook sheet with the red margin line */
@@ -318,6 +318,7 @@ textarea { min-height: 6.5rem; resize: vertical; }
 
 /* The record in the corner */
 .vinyl { position: fixed; z-index: 30; right: max(.75rem, env(safe-area-inset-right)); bottom: max(.75rem, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: .6rem; }
+.horror-preview { flex: none; min-height: 44px; padding: .4rem .6rem; font-size: .75rem; background: var(--panel); }
 .next-track { display: grid; flex: none; place-items: center; width: 44px; min-height: 44px; padding: 0; border-radius: 50%; color: var(--amber); }
 .disc { position: relative; flex: none; width: 3.5rem; height: 3.5rem; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: none; box-shadow: 0 12px 20px -8px rgba(0, 0, 0, .85); }
 .disc:active:not(:disabled) { transform: scale(.95); }
@@ -395,12 +396,6 @@ textarea { min-height: 6.5rem; resize: vertical; }
   68% { transform: rotate(calc(var(--tilt) - 1.6deg)); }
   86% { transform: rotate(calc(var(--tilt) + .5deg)); }
 }
-@keyframes nudge {
-  25% { transform: rotate(calc(var(--tilt) + 3.2deg)); }
-  55% { transform: rotate(calc(var(--tilt) - 1.6deg)); }
-  80% { transform: rotate(calc(var(--tilt) + .6deg)); }
-}
-
 ::view-transition-group(letter) { animation-duration: 380ms; animation-timing-function: cubic-bezier(.3, .9, .3, 1); }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 200ms; }
 
