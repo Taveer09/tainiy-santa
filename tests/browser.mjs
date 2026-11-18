@@ -89,10 +89,10 @@ export async function browserSmoke(origin, tokens) {
     await music.click();
     await expect(music).toHaveAttribute("aria-pressed", "false");
     await nextTrack.click();
-    await expect(audio).toHaveAttribute("src", "/music/vsevse-second-christmas.mp3?v=trim");
+    await expect(audio).toHaveAttribute("src", "/music/vsevse-second-christmas.mp3?v=trim-3s");
     await expect(music).toHaveAttribute("aria-pressed", "false");
     await phone.reload();
-    await expect(audio).toHaveAttribute("src", "/music/vsevse-second-christmas.mp3?v=trim");
+    await expect(audio).toHaveAttribute("src", "/music/vsevse-second-christmas.mp3?v=trim-3s");
     await music.click();
     await expect.poll(() => audio.evaluate(player => player.currentTime)).toBeGreaterThan(0);
     await nextTrack.click();
@@ -120,7 +120,7 @@ export async function browserSmoke(origin, tokens) {
     await expect(music).toBeDisabled();
     await phone.keyboard.press("Escape");
     await expect(html).toHaveAttribute("data-horror", "on");
-    await expect(audio).toHaveAttribute("src", "/music/vsevse-horror.mp3?v=5.7s");
+    await expect(audio).toHaveAttribute("src", "/music/vsevse-horror.mp3?v=3s");
     await expect.poll(() => audio.evaluate(player => player.currentTime)).toBeGreaterThan(0);
     if (process.env.SANTA_SCREENSHOTS) {
       await phone.screenshot({ path: process.env.SANTA_SCREENSHOTS + "/horror.png" });

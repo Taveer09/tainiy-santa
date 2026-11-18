@@ -5,19 +5,22 @@ import { createContext, useContext, useEffect, useRef, useState, type CSSPropert
 import { Sprite, motionOn } from "./scene";
 
 const tracks = [
-  { id: "jingle-bells", name: "Jingle Bells" },
-  { id: "vsevse", name: "VseVse" },
-  { id: "vsevse-second-christmas", name: "VseVse · Second Christmas" },
+  { id: "jingle-bells", name: "Jingle Bells", version: "trim" },
+  { id: "vsevse", name: "VseVse", version: "trim" },
+  { id: "vsevse-second-christmas", name: "VseVse · Second Christmas", version: "trim-3s" },
 ] as const;
-const horrorSource = "/music/vsevse-horror.mp3?v=5.7s";
+const horrorSource = "/music/vsevse-horror.mp3?v=3s";
 const horrorFrames = "/horror/screamer-stills.webp";
 const horrorSeenKey = "santa:horror:seen:bass-vocal";
-const horrorDuration = 5_700;
+const horrorDuration = 3_000;
 const horrorLength = (horrorDuration / 1000).toLocaleString("ru-RU") + " с";
 const switchWindow = 15_000;
 const switchThreshold = 8;
 const horrorChance = .20;
-const trackSource = (index: number) => `/music/${tracks[index].id}.mp3?v=trim`;
+const trackSource = (index: number) => {
+  const { id, version } = tracks[index];
+  return `/music/${id}.mp3?v=${version}`;
+};
 
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
 const store = (key: string, value: string) => { try { (key.endsWith(":at") ? sessionStorage : localStorage).setItem(key, value); } catch { /* storage is optional */ } };
@@ -218,6 +221,7 @@ function Vinyl({ canPreviewHorror }: { canPreviewHorror: boolean }) {
     </div>}
     <audio ref={audio} src={trackSource(0)} loop={!locked} preload="none"
       onPlaying={horrorPlaying}
+      onEnded={() => { if (horrorSession.current?.started) finishHorror(); }}
       onError={() => { if (horrorSession.current) failHorror(); }}
       onPlay={() => { if (!horrorSession.current) { setPlaying(true); store("santa:music", "on"); } }}
       onPause={() => setPlaying(false)}
