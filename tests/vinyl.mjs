@@ -35,9 +35,9 @@ for (const [name, engine, executablePath] of engines) {
     await expect(next).toBeDisabled();
     release();
     await expect(page.locator("html")).toHaveAttribute("data-horror", "on");
-    await expect(audio).toHaveAttribute("src", "/music/vsevse-horror.mp3?v=signal-loss");
+    await expect(audio).toHaveAttribute("src", "/music/vsevse-horror.mp3?v=5.7s");
     await expect.poll(() => audio.evaluate(player => player.currentTime)).toBeGreaterThan(0);
-    await expect.poll(() => audio.evaluate(player => player.duration)).toBeCloseTo(10, 1);
+    await expect.poll(() => audio.evaluate(player => player.duration)).toBeCloseTo(5.7, 1);
     const output = await audio.evaluate(async player => {
       const { context, analyser } = window.vinylOutput;
       let peak = 0;
@@ -76,30 +76,13 @@ for (const [name, engine, executablePath] of engines) {
     await expect(failed.locator("html")).toHaveAttribute("data-horror", "on");
     await expect.poll(() => failed.locator("audio").evaluate(player => player.currentTime)).toBeGreaterThan(0);
     await failed.close();
-    const automatic = await browser.newPage();
-    await automatic.goto(origin);
-    await expect(automatic.locator("html")).toHaveAttribute("data-fx", "on");
-    await automatic.getByRole("button", { name: "Музыка", exact: true }).click();
-    const automaticAudio = automatic.locator(".vinyl > audio");
-    await expect.poll(() => automaticAudio.evaluate(player => player.currentTime)).toBeGreaterThan(0);
-    await automaticAudio.evaluate(player => { player.currentTime = 2; });
-    await automatic.evaluate(() => { Math.random = () => .069; });
-    await automatic.locator("main h1").click();
-    await expect(automatic.locator("html")).toHaveAttribute("data-horror", "on");
-    await expect.poll(() => automaticAudio.evaluate(player => player.currentTime)).toBeGreaterThan(0);
-    await expect(automatic.locator("html")).not.toHaveAttribute("data-horror", "on", { timeout: 12_000 });
-    await expect(automaticAudio).toHaveAttribute("src", "/music/jingle-bells.mp3?v=trim");
-    await expect.poll(() => automaticAudio.evaluate(player => player.currentTime)).toBeGreaterThanOrEqual(2);
-    await automatic.close();
-
     const noSurprise = await browser.newPage();
+    await noSurprise.addInitScript(() => { Math.random = () => 0; });
     await noSurprise.goto(origin);
     await expect(noSurprise.locator("html")).toHaveAttribute("data-fx", "on");
-    await noSurprise.evaluate(() => { Math.random = () => .07; });
     await noSurprise.locator("main h1").click();
+    await noSurprise.keyboard.press("Enter");
     await expect(noSurprise.locator("html")).not.toHaveAttribute("data-horror", "on");
-    await noSurprise.evaluate(() => { Math.random = () => 0; });
-    await noSurprise.locator("main h1").click();
     await expect(noSurprise.locator("audio")).toHaveAttribute("src", "/music/jingle-bells.mp3?v=trim");
     await expect(noSurprise.getByRole("button", { name: "Тест пасхалки" })).toHaveCount(0);
     await noSurprise.close();
@@ -115,10 +98,22 @@ for (const [name, engine, executablePath] of engines) {
     const test = preview.getByRole("button", { name: "Тест пасхалки" });
     const root = preview.locator("html");
     const scene = preview.locator(".horror-scene");
+    const previewAudio = preview.locator(".vinyl > audio");
+    await preview.getByRole("button", { name: "Музыка", exact: true }).click();
+    await expect.poll(() => previewAudio.evaluate(player => player.currentTime)).toBeGreaterThan(0);
+    await previewAudio.evaluate(player => { player.currentTime = 2; });
+    await root.evaluate(node => {
+      let started;
+      new MutationObserver(() => {
+        if (node.dataset.horror === "on") started = performance.now();
+        else if (started !== undefined) window.horrorElapsed = performance.now() - started;
+      }).observe(node, { attributeFilter: ["data-horror"] });
+    });
     await test.click();
     await expect(root).toHaveAttribute("data-horror", "on");
     await expect(test).toBeDisabled();
     await expect(scene.locator(".horror-doorway, .horror-signal")).toHaveCount(0);
+    await expect(scene.locator(".horror-vignette")).toHaveCSS("animation-duration", "5.7s");
     const slideshow = scene.locator(".horror-slideshow");
     await expect(slideshow).toHaveCSS("opacity", "0.5");
     const { first, last, repeated } = await slideshow.evaluate(node => {
@@ -137,14 +132,19 @@ for (const [name, engine, executablePath] of engines) {
     expect(new Set(first).size).toBe(10);
     expect(last).toEqual(first);
     expect(repeated).toEqual(first.slice(0, 2));
-    await expect.poll(() => preview.locator("audio").evaluate(player => player.currentTime)).toBeGreaterThan(0);
+    await expect.poll(() => previewAudio.evaluate(player => player.currentTime)).toBeGreaterThan(0);
     await expect(root).not.toHaveAttribute("data-horror", "on", { timeout: 12_000 });
+    const elapsed = await preview.evaluate(() => window.horrorElapsed);
+    expect(elapsed).toBeGreaterThanOrEqual(5600);
+    expect(elapsed).toBeLessThan(6100);
+    await expect(previewAudio).toHaveAttribute("src", "/music/jingle-bells.mp3?v=trim");
+    await expect.poll(() => previewAudio.evaluate(player => player.currentTime)).toBeGreaterThanOrEqual(2);
     await test.click();
     await expect(root).toHaveAttribute("data-horror", "on");
     await preview.goto(origin + "/rooms");
     await expect(test).toHaveCount(0);
     await preview.close();
-    console.log(name + ": loading, sound, retry, automatic and repeatable manual triggers, playback restoration passed");
+    console.log(name + ": player-only triggers, 5.7-second scene, retry and playback restoration passed");
   } finally {
     await browser.close();
   }

@@ -80,7 +80,7 @@ html[data-horror="on"] .idea { border-color: var(--rule-hi); }
   position: absolute;
   inset: 0;
   background: radial-gradient(ellipse at 50% 46%, transparent 40%, #1200048a 76%, #060002f5);
-  animation: signal-closes-in 10s ease-in-out both;
+  animation: signal-closes-in var(--horror-duration) ease-in-out both;
 }
 .horror-slideshow {
   /* The contact sheet stacks ten 16:9 frames vertically. */
@@ -105,7 +105,7 @@ html[data-horror="on"] .idea { border-color: var(--rule-hi); }
   inset: 0;
   opacity: 0;
   background: linear-gradient(180deg, transparent 0 40%, #e9c6b312 40.5%, #070002bb 41%, #f1d8c14a 41.2%, transparent 44%, transparent 69%, #f1e0cf28 69.2%, #070002aa 70%, transparent 73%);
-  animation: tracking-loss 10s linear both;
+  animation: tracking-loss var(--horror-duration) linear both;
 }
 .vhs-noise {
   position: absolute;
