@@ -94,7 +94,7 @@ html[data-horror="on"] .idea { border-color: var(--rule-hi); }
   background-position: center var(--first-frame);
   background-repeat: no-repeat;
   background-size: auto var(--sheet-height);
-  animation: slideshow-cuts calc(var(--frame-count) * 300ms) steps(var(--frame-count), end) infinite;
+  animation: slideshow-cuts calc(var(--frame-count) * 100ms) steps(var(--frame-count), end) infinite;
 }
 .vhs-marker, .vhs-timecode { position: absolute; z-index: 1; color: #e9d0ba; font: 700 clamp(.72rem, 1.5vw, 1rem)/1 var(--mono); letter-spacing: .12em; text-shadow: 2px 0 #9d1d39, -1px 0 #436d78; opacity: .8; }
 .vhs-marker { top: 6%; left: 4%; display: grid; gap: .7rem; }

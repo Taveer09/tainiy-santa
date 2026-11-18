@@ -129,9 +129,9 @@ for (const [name, engine, executablePath] of engines) {
         return getComputedStyle(node).backgroundPositionY;
       };
       return {
-        first: Array.from({ length: 10 }, (_, index) => positionAt(index * 300 + 1)),
-        last: Array.from({ length: 10 }, (_, index) => positionAt(index * 300 + 299)),
-        repeated: [positionAt(3001), positionAt(3301)],
+        first: Array.from({ length: 10 }, (_, index) => positionAt(index * 100 + 1)),
+        last: Array.from({ length: 10 }, (_, index) => positionAt(index * 100 + 99)),
+        repeated: [positionAt(1001), positionAt(1101)],
       };
     });
     expect(new Set(first).size).toBe(10);
