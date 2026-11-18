@@ -205,6 +205,14 @@ export function Vinyl() {
   const audible = haunted || playing;
   const locked = haunted || horrorLoading;
   return <div className="vinyl" data-playing={audible || undefined}>
+    {haunted && <div className="horror-scene" aria-hidden="true">
+      <div className="horror-vignette" />
+      <div className="horror-doorway"><span className="door-gap" /><span className="door-light" /><img className="horror-bakha" src="/bakha-horror.png" alt="" /></div>
+      <div className="vhs-marker"><span>▶ PLAY</span><span>SP &nbsp; CH 666</span></div>
+      <div className="vhs-timecode">REC <span>●</span> &nbsp; 00:00:0{Math.min(horrorAt, 9)}</div>
+      <div className="horror-signal"><span>запись повреждена</span><strong>НЕ ОТКРЫВАЙ</strong><small>оно уже за дверью</small></div>
+      <div className="horror-interference" /><div className="vhs-tracking" /><div className="vhs-noise" />
+    </div>}
     <audio ref={audio} src={trackSource(0)} loop={!locked} preload="none"
       onPlaying={horrorPlaying}
       onError={() => { if (horrorSession.current) failHorror(); }}

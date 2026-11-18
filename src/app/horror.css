@@ -32,25 +32,6 @@ html[data-horror="on"] body::before {
     var(--night);
 }
 
-html[data-horror="on"]::before {
-  content: "";
-  position: fixed;
-  z-index: -1;
-  pointer-events: none;
-  top: 22svh;
-  right: max(-4rem, calc((100vw - 64rem) / 2));
-  width: clamp(15rem, 34vw, 29rem);
-  aspect-ratio: 1;
-  border: 1px solid #b2323b;
-  border-radius: 50%;
-  background:
-    radial-gradient(ellipse 10% 45% at 50% 50%, #090104 92%, transparent),
-    radial-gradient(circle, transparent 31%, #31070cad 51%, #0d0104 73%),
-    repeating-conic-gradient(#b32938 0deg 2deg, #36060c 4deg 11deg, #fd624b 11.5deg 12deg, #3c060c 13deg 18deg);
-  box-shadow: 0 0 0 11px #39090d, 0 0 0 12px #a22331, 0 0 4rem #a51e2c;
-  opacity: .36;
-  animation: horror-tracking 220ms var(--ease) both;
-}
 
 html[data-horror="on"] body::after {
   background:
@@ -105,3 +86,42 @@ html[data-horror="on"] .idea { border-color: var(--rule-hi); }
 @media (prefers-reduced-motion: reduce) {
   html[data-horror="on"]::before { animation: none !important; }
 }
+
+/* The signal bleeds into the page; controls remain available underneath. */
+.horror-scene { position: fixed; inset: 0; z-index: 39; overflow: hidden; pointer-events: none; isolation: isolate; }
+.horror-vignette { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 46%, transparent 26%, #15000488 65%, #080003e8 100%), linear-gradient(180deg, #35000666, transparent 25%, transparent 70%, #28000688); animation: signal-arrives 1.3s ease-out both; }
+.horror-signal { position: absolute; right: clamp(1.2rem, 5vw, 5rem); bottom: clamp(5rem, 13vh, 9rem); display: grid; gap: .25rem; text-align: right; color: #ffc2ad; text-shadow: 2px 0 #bd2135, -2px 0 #470812, 0 0 1.2rem #d72436; animation: signal-arrives 1.7s ease-out both; }
+.horror-signal span { font: 700 .7rem/1 var(--mono); letter-spacing: .2em; }
+.horror-signal strong { font: 700 clamp(1.5rem, 4vw, 3.7rem)/1 var(--display); letter-spacing: .035em; }
+.horror-signal small { color: #d99c98; font: .75rem/1.3 var(--mono); letter-spacing: .12em; }
+.horror-interference { position: absolute; inset: 0; opacity: .2; mix-blend-mode: screen; background: repeating-linear-gradient(0deg, transparent 0 5px, #ff8a772e 6px, transparent 7px 15px); animation: static-drift 3s linear infinite; }
+html[data-horror="on"] h1, html[data-horror="on"] .brand { text-shadow: -2px 0 #f2364e, 2px 1px #691522, 0 0 1em #bb2538; }
+@keyframes signal-arrives { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes static-drift { to { background-position: 0 30px; } }
+@media (max-width: 600px) { .horror-signal { bottom: 7rem; } }
+@media (prefers-reduced-motion: reduce) { .horror-vignette, .horror-signal, .horror-interference { animation: none; } }
+
+
+/* Worn tape: a distant doorway, tracking bars and analogue scan lines. */
+.horror-doorway { position: absolute; right: clamp(5%, 15vw, 20%); top: 15%; width: clamp(105px, 17vw, 230px); height: clamp(250px, 55vh, 440px); border: 2px solid #6f2526; background: linear-gradient(90deg, #27070a, #0a0304 32%, #140305 85%, #5c161a); box-shadow: 0 0 0 12px #170507, 0 0 0 14px #561b1e, 0 0 80px #7e141a80; opacity: .75; transform: perspective(700px) rotateY(-7deg); animation: door-emerge 7s ease-out both; }
+.door-gap { position: absolute; inset: 4% 4% 0 65%; background: #030202; box-shadow: -4px 0 20px #040101; }
+.door-light { position: absolute; bottom: -7%; right: -18%; width: 86%; height: 7%; background: #bf4b38; filter: blur(14px); opacity: .35; transform: skewX(-35deg); }
+.vhs-marker, .vhs-timecode { position: absolute; z-index: 1; color: #e9d0ba; font: 700 clamp(.72rem, 1.5vw, 1rem)/1 var(--mono); letter-spacing: .12em; text-shadow: 2px 0 #9d1d39, -1px 0 #436d78; opacity: .8; }
+.vhs-marker { top: 6%; left: 4%; display: grid; gap: .7rem; }
+.vhs-timecode { top: 6%; right: 4%; }
+.vhs-timecode span { color: #e04b43; }
+.horror-interference { opacity: .38; background: repeating-linear-gradient(0deg, #020001aa 0 2px, transparent 2px 5px, #e9d0b415 6px, transparent 7px 10px); animation: static-drift 6s linear infinite; }
+.vhs-tracking { position: absolute; inset: -25% 0; opacity: .5; background: linear-gradient(180deg, transparent 0 40%, #e9c6b312 40.5%, #070002bb 41%, #f1d8c14a 41.2%, transparent 43%, transparent 69%, #f1e0cf28 69.2%, #070002aa 70%, transparent 72%); animation: tape-track 7s linear infinite; }
+.vhs-noise { position: absolute; inset: 0; opacity: .14; background-image: repeating-radial-gradient(circle at 18% 24%, #f4d4c1 0 1px, transparent 1px 4px), repeating-radial-gradient(circle at 73% 72%, #6f1720 0 1px, transparent 1px 5px); background-size: 9px 13px, 13px 11px; mix-blend-mode: screen; }
+.horror-signal { bottom: clamp(5rem, 12vh, 8rem); }
+.horror-signal strong { text-shadow: 3px 0 #cf1b31, -3px 0 #425f6c, 0 0 1rem #b41428; }
+@keyframes door-emerge { from { opacity: .05; transform: perspective(700px) rotateY(-7deg) scale(.96); } to { opacity: .75; transform: perspective(700px) rotateY(-7deg) scale(1); } }
+@keyframes tape-track { from { transform: translateY(-20%); } to { transform: translateY(20%); } }
+@media (max-width: 600px) { .horror-doorway { right: 8%; top: 24%; width: 30vw; height: 38vh; opacity: .5; } .vhs-marker, .vhs-timecode { top: 3%; } }
+@media (prefers-reduced-motion: reduce) { .horror-doorway, .vhs-tracking { animation: none; } }
+
+/* A figure steps forward from the doorway as the tape plays. */
+.horror-bakha { position: absolute; z-index: 2; bottom: -3%; left: 50%; height: 105%; width: auto; max-width: none; object-fit: contain; transform-origin: 50% 100%; opacity: 0; filter: saturate(.65) contrast(1.15) brightness(.7); animation: step-from-door 8s cubic-bezier(.23, 1, .32, 1) .4s both; }
+@keyframes step-from-door { 0% { opacity: 0; transform: translateX(-50%) scale(.48); } 18% { opacity: .7; } 65%, 100% { opacity: .9; transform: translateX(-50%) scale(1.18); } }
+@media (prefers-reduced-motion: reduce) { .horror-bakha { animation: none; opacity: .85; transform: translateX(-50%); } }
+.horror-bakha { filter: saturate(.75) contrast(1.05) brightness(1.2) drop-shadow(0 0 10px #a52e2755); }
