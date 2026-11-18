@@ -8,6 +8,10 @@ export function roomsDatabase() {
   return client ??= postgres(url, {
     max: 1,
     prepare: false,
+    connect_timeout: 5,
+    idle_timeout: 15,
+    max_lifetime: 60,
+    connection: { statement_timeout: 8_000, lock_timeout: 3_000 },
     ssl: process.env.NODE_ENV === "production" ? "require" : undefined,
   });
 }

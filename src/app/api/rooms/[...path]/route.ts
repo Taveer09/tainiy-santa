@@ -277,6 +277,8 @@ async function handle(request: NextRequest, context: { params: Promise<{ path: s
     return missing();
   } catch (cause) {
     if (cause instanceof z.ZodError || cause instanceof SyntaxError) return fail(400, "Проверь заполненные поля.");
+    const code = typeof cause === "object" && cause !== null && "code" in cause ? String(cause.code) : "UNKNOWN";
+    console.error("Room request failed", { code, action: action ?? "entry", method });
     return fail(503, "Комнаты временно недоступны. Попробуй ещё раз.");
   }
 }

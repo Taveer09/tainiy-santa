@@ -164,6 +164,8 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
     let cancelled = false;
     let retry: number | undefined;
     async function read() {
+      setError("");
+      setGuest(false);
       try {
         const result = await request<Roster | Pending>("class");
         if (cancelled) return;
@@ -214,7 +216,10 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
     {initial && <p role="status">Открываем комнату…</p>}
     {pending && <p role="status">Заявка отправлена. Комната откроется автоматически, когда организатор её подтвердит.</p>}
     {guest && <p>Войди по коду комнаты или открой личную ссылку восстановления.</p>}
-    {error && <p className="error" role="alert">{error}</p>}
+    {error && <div role="alert">
+      <p className="error">{error}</p>
+      <button type="button" onClick={() => { setInitial(true); setError(""); setRefresh(value => value + 1); }}>Повторить</button>
+    </div>}
   </main>;
 
   if (!roster) return <Entrance state={initial ? ["wait", "открываем почту"] : error ? ["err", "почта не открылась"] : ["wait", "ждём приглашение"]}>
