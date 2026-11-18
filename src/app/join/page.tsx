@@ -28,7 +28,6 @@ export default function Join() {
     if (started.current) return;
     started.current = true;
     token.current = new URLSearchParams(location.hash.slice(1)).get("token") ?? "";
-    if (location.hash) history.replaceState(null, "", location.pathname);
     void open(token.current);
   }, []);
 

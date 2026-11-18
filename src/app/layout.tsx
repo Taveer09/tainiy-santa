@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Caveat, Handjet, JetBrains_Mono } from "next/font/google";
 import { Snow, StatusLine } from "./scene";
-import { Vinyl } from "./vinyl";
+import { VinylLayout } from "./vinyl";
 import "./style.css";
 import "./rooms/rooms.css";
 import "./horror.css";
@@ -29,9 +29,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     <head><script dangerouslySetInnerHTML={{ __html: restoreTheme }} /></head>
     <body>
       <Snow />
-      {children}
-      <StatusLine />
-      <Vinyl />
+      <VinylLayout>
+        {children}
+        <StatusLine />
+      </VinylLayout>
     </body>
   </html>;
 }

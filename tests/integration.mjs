@@ -85,8 +85,7 @@ try {
   }
   const { roomsSmoke } = await import("./rooms.mjs");
   await roomsSmoke(origin, anna);
-  assert.equal((await request("horror-preview")).status, 401);
-  assert.equal((await request("horror-preview", "GET", anna)).status, 403);
+  assert.equal((await (await request("class", "GET", anna)).json()).canPreviewHorror, false);
   for (const [id, name] of [
     ["5b1479f7-16fd-40d9-9c73-20bf8e53d787", "Али"],
     ["97edbc46-7a15-4036-819b-3f37a1c5ae65", "Тамерлан"],
@@ -95,7 +94,9 @@ try {
     await db.query("insert into santa.participants (id,name) values ($1,$2)", [id, name]);
     await db.query("insert into santa.sessions (hash,participant,expires) values ($1,$2,now()+interval '1 hour')",
       [createHash("sha256").update(session).digest("hex"), id]);
-    assert.equal((await request("horror-preview", "GET", "santa_session=" + session)).status, 204);
+    const response = await request("class", "GET", "santa_session=" + session);
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).canPreviewHorror, true);
   }
   await db.exec("update santa.event set closed_at=now()");
   assert.equal((await request("class", "GET", anna)).status, 401);

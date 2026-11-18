@@ -105,7 +105,9 @@ for (const [name, engine, executablePath] of engines) {
     await noSurprise.close();
 
     const preview = await browser.newPage({ viewport: { width: 390, height: 844 } });
-    await preview.route("**/api/horror-preview", route => route.fulfill({ status: 204 }));
+    await preview.route("**/api/class", route => route.fulfill({
+      json: { me: { id: "tester", name: "Тестер" }, members: [], canPreviewHorror: true },
+    }));
     await preview.addInitScript(() => { Math.random = () => .99; });
     await preview.goto(origin);
     const test = preview.getByRole("button", { name: "Тест пасхалки" });

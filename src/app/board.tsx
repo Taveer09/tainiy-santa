@@ -6,11 +6,12 @@ import type { Classmate, Message, RoomSummary, Thread, Wishlist } from "../contr
 import { api, RequestError } from "./request";
 import { RoomManagement } from "./rooms/management";
 import { AsciiTree, Cipher, Entrance, Garland, Sprite, look, motionOn } from "./scene";
+import { useHorrorPreviewPermission } from "./vinyl";
 
 const dateLabel = (date: string) => new Intl.DateTimeFormat("ru", { day: "numeric", month: "long", timeZone: "Asia/Oral" }).format(new Date(date));
 const plural = (count: number, one: string, few: string, many: string) =>
   count % 10 === 1 && count % 100 !== 11 ? one : count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 12 || count % 100 > 14) ? few : many;
-type Roster = { me: { id: string; name: string }; members: Classmate[]; room?: RoomSummary };
+type Roster = { me: { id: string; name: string }; members: Classmate[]; room?: RoomSummary; canPreviewHorror?: boolean };
 type Pending = { pending: true; title: string };
 type Screen = "class" | "wishlist" | "mail";
 
@@ -159,6 +160,7 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
   const [refresh, setRefresh] = useState(0);
   const [named, setNamed] = useState<string | null>(null);
   const [opening, setOpening] = useState<string | null>(null);
+  useHorrorPreviewPermission(!roomId && !guest && roster?.canPreviewHorror === true);
 
   useEffect(() => {
     let cancelled = false;

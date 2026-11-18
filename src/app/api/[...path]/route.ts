@@ -65,16 +65,12 @@ async function handle(request: NextRequest, context: { params: Promise<{ path: s
     `;
     if (!me) return unauthorized();
 
-    if (path === "horror-preview" && method === "GET") {
-      return horrorTesters.has(me.id) ? empty() : error(403, "Ручной запуск недоступен");
-    }
-
     if (path === "class" && method === "GET") {
       const members = await sql`
         select p.id, p.name, w.updated from santa.participants p
         left join santa.wishlists w on w.participant = p.id order by p.name, p.id
       `;
-      return reply({ me, members });
+      return reply({ me, members, canPreviewHorror: horrorTesters.has(me.id) });
     }
 
     const fields = sql`w.items, w.avoid, w.surprise, w.version, w.updated`;

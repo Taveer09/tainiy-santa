@@ -8,6 +8,9 @@ export function database() {
   return client ??= postgres(url, {
     max: 1,
     prepare: false,
+    connect_timeout: 5,
+    idle_timeout: 15,
+    max_lifetime: 60,
     ssl: process.env.NODE_ENV === "production" ? "require" : undefined,
   });
 }

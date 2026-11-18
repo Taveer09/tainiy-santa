@@ -1,8 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { api } from "./request";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Sprite, motionOn } from "./scene";
 
 const tracks = [
@@ -23,8 +22,26 @@ const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.fl
 const store = (key: string, value: string) => { try { (key.endsWith(":at") ? sessionStorage : localStorage).setItem(key, value); } catch { /* storage is optional */ } };
 const recall = (key: string) => { try { return (key.endsWith(":at") ? sessionStorage : localStorage).getItem(key); } catch { return null; } };
 
+const HorrorPreviewContext = createContext<(allowed: boolean) => void>(() => {});
+
+export function VinylLayout({ children }: { children: ReactNode }) {
+  const [canPreviewHorror, setCanPreviewHorror] = useState(false);
+  return <HorrorPreviewContext.Provider value={setCanPreviewHorror}>
+    {children}
+    <Vinyl canPreviewHorror={canPreviewHorror} />
+  </HorrorPreviewContext.Provider>;
+}
+
+export function useHorrorPreviewPermission(allowed: boolean) {
+  const setAllowed = useContext(HorrorPreviewContext);
+  useEffect(() => {
+    setAllowed(allowed);
+    return () => setAllowed(false);
+  }, [allowed, setAllowed]);
+}
+
 /* A record in the corner. It never starts by itself on a first visit; once switched on it resumes after a reload. */
-export function Vinyl() {
+function Vinyl({ canPreviewHorror }: { canPreviewHorror: boolean }) {
   const isClass = usePathname() === "/";
   const audio = useRef<HTMLAudioElement>(null);
   const horrorSession = useRef<{ timer: number; resume: boolean; next: number; started: boolean; from: number } | null>(null);
@@ -43,19 +60,6 @@ export function Vinyl() {
   const [at, setAt] = useState(0);
   const [length, setLength] = useState(0);
   const [volume, setVolume] = useState(0.6);
-  const [canPreviewHorror, setCanPreviewHorror] = useState(false);
-
-  useEffect(() => {
-    if (!isClass) {
-      setCanPreviewHorror(false);
-      return;
-    }
-    let active = true;
-    void api("horror-preview").then(() => {
-      if (active) setCanPreviewHorror(true);
-    }).catch(() => undefined);
-    return () => { active = false; };
-  }, [isClass]);
 
   useEffect(() => {
     const player = audio.current;
