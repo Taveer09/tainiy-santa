@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Sprite, motionOn } from "./scene";
 
 const tracks = [
@@ -9,9 +9,10 @@ const tracks = [
   { id: "vsevse", name: "VseVse" },
   { id: "vsevse-second-christmas", name: "VseVse · Second Christmas" },
 ] as const;
-const horrorSource = "/music/vsevse-horror.mp3?v=signal-loss";
+const horrorSource = "/music/vsevse-horror.mp3?v=montage";
+const horrorFrames = "/horror/contact-sheet.webp";
 const horrorSeenKey = "santa:horror:seen:bass-vocal";
-const horrorDuration = 10_000;
+const horrorDuration = 5_500;
 const switchWindow = 15_000;
 const switchThreshold = 8;
 const horrorChance = .20;
@@ -19,6 +20,7 @@ const automaticHorrorChance = .07;
 const trackSource = (index: number) => `/music/${tracks[index].id}.mp3?v=trim`;
 
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+const horrorSeconds = new Intl.NumberFormat("ru", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const store = (key: string, value: string) => { try { (key.endsWith(":at") ? sessionStorage : localStorage).setItem(key, value); } catch { /* storage is optional */ } };
 const recall = (key: string) => { try { return (key.endsWith(":at") ? sessionStorage : localStorage).getItem(key); } catch { return null; } };
 
@@ -60,6 +62,12 @@ function Vinyl({ canPreviewHorror }: { canPreviewHorror: boolean }) {
   const [at, setAt] = useState(0);
   const [length, setLength] = useState(0);
   const [volume, setVolume] = useState(0.6);
+
+  useEffect(() => {
+    const frames = new Image();
+    frames.fetchPriority = "low";
+    frames.src = horrorFrames;
+  }, []);
 
   useEffect(() => {
     const player = audio.current;
@@ -225,13 +233,15 @@ function Vinyl({ canPreviewHorror }: { canPreviewHorror: boolean }) {
   const audible = haunted || playing;
   const locked = haunted || horrorLoading;
   return <div className="vinyl" data-playing={audible || undefined}>
-    {haunted && <div className="horror-scene" aria-hidden="true">
+    {haunted && <div className="horror-scene" aria-hidden="true" style={{
+      "--horror-duration": `${horrorDuration}ms`,
+      "--horror-frames": `url(${horrorFrames})`,
+    } as CSSProperties}>
+      <div className="horror-frame horror-impact" />
+      <div className="horror-frame horror-forest" />
+      <div className="horror-frame horror-masks" />
+      <div className="horror-frame horror-figure" />
       <div className="horror-vignette" />
-      <div className="horror-doorway"><span className="door-gap" /><span className="door-light" /></div>
-      <div className="vhs-marker"><span>▶ PLAY</span><span>SP &nbsp; CH 666</span></div>
-      <div className="vhs-timecode">REC <span>●</span> &nbsp; 00:00:0{Math.min(horrorAt, 9)}</div>
-      <div className="horror-signal"><span>запись повреждена</span><strong>НЕ ОТКРЫВАЙ</strong></div>
-      <div className="vhs-tracking" /><div className="vhs-noise" />
     </div>}
     <audio ref={audio} src={trackSource(0)} loop={!locked} preload="none"
       onPlaying={horrorPlaying}
@@ -250,7 +260,7 @@ function Vinyl({ canPreviewHorror }: { canPreviewHorror: boolean }) {
       onTimeUpdate={event => {
         const now = event.currentTarget.currentTime;
         if (horrorSession.current) {
-          setHorrorAt(Math.floor(now));
+          setHorrorAt(now);
           return;
         }
         if (Math.floor(now) === Math.floor(at)) return;
@@ -261,7 +271,7 @@ function Vinyl({ canPreviewHorror }: { canPreviewHorror: boolean }) {
       <span className="bars" aria-hidden="true"><i /><i /><i /></span>
       <span className="track">
         <span aria-live="polite">{horrorLoading ? "Загружаем Horror…" : haunted ? "VseVse · Horror" : tracks[track].name}</span>{" "}
-        <span className="time">{haunted ? `${clock(horrorAt)} / ${clock(horrorDuration / 1000)}` : clock(at) + (length ? " / " + clock(length) : "")}</span>
+        <span className="time">{haunted ? `${horrorSeconds.format(horrorAt)} / ${horrorSeconds.format(horrorDuration / 1000)} с` : clock(at) + (length ? " / " + clock(length) : "")}</span>
       </span>
       <label><span className="sr">Громкость</span><input type="range" min="0" max="1" step="0.05" value={volume} onChange={event => {
         const next = Number(event.target.value);
