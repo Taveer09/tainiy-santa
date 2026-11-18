@@ -102,6 +102,9 @@ label { display: block; color: var(--dim); font-size: .8rem; }
 input:not([type=checkbox], [type=range]), textarea { display: block; width: 100%; margin-top: .4rem; padding: .65rem .75rem; border: 1px solid var(--rule-hi); border-radius: 4px; background: var(--field); color: var(--ink); caret-color: var(--amber); font-size: 1rem; }
 textarea { min-height: 6.5rem; resize: vertical; }
 .row { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.push-settings { justify-content: flex-start; flex-wrap: wrap; }
+.push-settings:not(:empty) { margin: 0 0 .75rem; }
+.push-settings p { margin: 0; color: var(--dim); font-size: .85rem; }
 .count { color: var(--dim); font-size: .75rem; font-variant-numeric: tabular-nums; }
 .hint { color: var(--dim); font-size: .8rem; }
 .blank { color: var(--dim); }

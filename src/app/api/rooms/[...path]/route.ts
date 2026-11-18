@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { messageInput, threadInput, wishlistInput } from "../../../../contracts";
 import { roomsDatabase } from "../../../../server/rooms-db";
+import { changePushSubscription, notifyMail, pushPublicKey } from "../../../../server/push";
 import { hashToken, issueToken } from "../../../../server/token";
 
 export const dynamic = "force-dynamic";
@@ -129,6 +130,13 @@ async function handle(request: NextRequest, context: { params: Promise<{ path: s
     if (!me) return denied();
     if (me.closed_at) return fail(410, "Организатор закрыл комнату.");
     if (me.status === "declined") return fail(403, "Организатор отклонил заявку.");
+    if (action === "push" && !target && me.status === "approved") {
+      const publicKey = pushPublicKey();
+      if (method === "GET") return reply({ publicKey });
+      if (method === "POST" && publicKey) {
+        return reply(await changePushSubscription(sql, roomId, hashToken(cookie), await request.json()));
+      }
+    }
     if (action === "class" && method === "GET" && !target) {
       if (me.status === "pending") return reply({ pending: true, title: me.title });
       const [members, recipients] = await Promise.all([
@@ -235,7 +243,7 @@ async function handle(request: NextRequest, context: { params: Promise<{ path: s
       const { recipientId, body } = threadInput.parse(await request.json());
       const key = uuid.parse(request.headers.get("idempotency-key"));
       if (recipientId === me.id) return fail(400, "Выбери другого участника.");
-      return await sql.begin(async tx => {
+      const result = await sql.begin(async tx => {
         await tx`select pg_advisory_xact_lock(hashtextextended(${me.id},0))`;
         const [member] = await tx`select id from game.members where room=${roomId} and id=${recipientId} and status='approved'`;
         if (!member) return missing();
@@ -250,19 +258,23 @@ async function handle(request: NextRequest, context: { params: Promise<{ path: s
         await tx`insert into game.messages(room,thread,author,request,body) values(${roomId},${thread.id},${me.id},${key},${body})`;
         return reply({ id: thread.id }, 201);
       });
+      if (result.status === 201) notifyMail(sql, roomId, recipientId);
+      return result;
     }
     if (!uuid.safeParse(target).success) return missing();
     const [thread] = await sql`
-      select ${view} from game.threads t join game.members m on m.room=t.room and m.id=t.recipient
+      select ${view}, case when t.sender=${me.id} then t.recipient else t.sender end as other
+      from game.threads t join game.members m on m.room=t.room and m.id=t.recipient
       where t.room=${roomId} and t.id=${target} and ${me.id} in (t.sender,t.recipient)
     `;
     if (!thread) return missing();
     if (!tail && method === "GET") {
+      const { other, ...summary } = thread;
       const messages = await sql`
         select id,body,author=${me.id} as mine,created from game.messages
         where room=${roomId} and thread=${thread.id} order by created,id
       `;
-      return reply({ thread,messages });
+      return reply({ thread: summary,messages });
     }
     if (tail === "messages" && method === "POST") {
       const { body } = messageInput.parse(await request.json());
@@ -270,9 +282,16 @@ async function handle(request: NextRequest, context: { params: Promise<{ path: s
       const [saved] = await sql`
         insert into game.messages(room,thread,author,request,body)
         values(${roomId},${thread.id},${me.id},${key},${body})
-        on conflict(room,thread,author,request) do update set body=game.messages.body returning id,body
+        on conflict(room,thread,author,request) do nothing returning id
       `;
-      return saved.body === body ? reply({ id: saved.id }) : fail(409, "Этот запрос уже использован.");
+      if (saved) {
+        notifyMail(sql, roomId, thread.other);
+        return reply({ id: saved.id });
+      }
+      const [existing] = await sql`
+        select id,body from game.messages where room=${roomId} and thread=${thread.id} and author=${me.id} and request=${key}
+      `;
+      return existing?.body === body ? reply({ id: existing.id }) : fail(409, "Этот запрос уже использован.");
     }
     return missing();
   } catch (cause) {

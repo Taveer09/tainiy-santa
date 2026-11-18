@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 import { setTimeout } from "node:timers/promises";
 import { PGlite } from "@electric-sql/pglite";
 import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
+import { generateVAPIDKeys } from "web-push";
 
 const db = await PGlite.create();
 const socket = new PGLiteSocketServer({ db, host: "127.0.0.1", port: 0 });
@@ -14,8 +15,10 @@ const roomsDb = await PGlite.create();
 const roomsSocket = new PGLiteSocketServer({ db: roomsDb, host: "127.0.0.1", port: 0 });
 await roomsSocket.start();
 const origin = "http://127.0.0.1:3387";
+const pushKeys = generateVAPIDKeys();
 const child = spawn(process.execPath, ["node_modules/next/dist/bin/next", "dev", "-H", "127.0.0.1", "-p", "3387"], {
-  env: { ...process.env, DATABASE_URL: `postgres://postgres@${address}/postgres`, ROOMS_DATABASE_URL: `postgres://postgres@${roomsSocket.getServerConn()}/postgres`, SITE_ORIGIN: origin },
+  env: { ...process.env, DATABASE_URL: `postgres://postgres@${address}/postgres`, ROOMS_DATABASE_URL: `postgres://postgres@${roomsSocket.getServerConn()}/postgres`, SITE_ORIGIN: origin,
+    VAPID_PUBLIC_KEY: pushKeys.publicKey, VAPID_PRIVATE_KEY: pushKeys.privateKey },
   stdio: "inherit",
 });
 
@@ -55,6 +58,20 @@ try {
   assert.equal((await request("session", "POST", "", { token: tokens[0] })).status, 401);
   const boris = cookie(await request("session", "POST", "", { token: tokens[1] }));
   const sasha = cookie(await request("session", "POST", "", { token: tokens[2] }));
+  const endpoint = "https://fcm.googleapis.com/fcm/send/test-fixture";
+  const settings = (type, session) => request("push", "POST", session, { type, endpoint }).then(response => response.json());
+  assert.equal((await request("push")).status, 401);
+  assert.deepEqual(await (await request("push", "GET", anna)).json(), { publicKey: pushKeys.publicKey });
+  assert.equal((await request("push", "POST", anna, { type: "enable", endpoint: "https://localhost/push" })).status, 400);
+  assert.deepEqual(await (await request("push", "POST", anna, { type: "enable", endpoint, keys: { p256dh: pushKeys.publicKey, auth: "A".repeat(22) } })).json(), { enabled: true });
+  assert.deepEqual(await settings("status", boris), { enabled: false });
+  await settings("disable", boris);
+  assert.deepEqual(await settings("status", anna), { enabled: true });
+  await settings("disable", anna);
+  assert.deepEqual(await settings("status", anna), { enabled: false });
+  await db.query("insert into santa.participants (id,name) values ($1,'Проверка входа')", ["c7711bae-c2c3-46aa-9333-0f9da6cfac93"]);
+  const roster = await (await request("class", "GET", anna)).json();
+  assert.equal(roster.members.length, 3);
   const list = { items: [{ id: randomUUID(), title: "Чай", url: "" }], avoid: "", surprise: false, version: 0 };
   assert.equal((await request("me/wishlist", "PUT", anna, list)).status, 200);
   assert.equal((await request("me/wishlist", "PUT", anna, list)).status, 409);

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from "re
 import { flushSync } from "react-dom";
 import type { Classmate, Message, RoomSummary, Thread, Wishlist } from "../contracts";
 import { api, RequestError } from "./request";
+import { InstalledInvitation, PushSettings } from "./push-settings";
 import { RoomManagement } from "./rooms/management";
 import { AsciiTree, Cipher, Entrance, Garland, Sprite, look, motionOn } from "./scene";
 import { useHorrorPreviewPermission } from "./vinyl";
@@ -160,6 +161,7 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
   const [refresh, setRefresh] = useState(0);
   const [named, setNamed] = useState<string | null>(null);
   const [opening, setOpening] = useState<string | null>(null);
+  const mailLinkHandled = useRef(false);
   useHorrorPreviewPermission(!roomId && !guest && roster?.canPreviewHorror === true);
 
   useEffect(() => {
@@ -192,7 +194,7 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
     return () => { cancelled = true; window.clearTimeout(retry); };
   }, [request, refresh, roomId]);
 
-  async function load(task: () => Promise<void>) {
+  const load = useCallback(async (task: () => Promise<void>) => {
     setBusy(true);
     setError("");
     try { await task(); }
@@ -200,9 +202,9 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
       if (cause instanceof RequestError && (cause.status === 401 || (roomId && cause.status === 410))) setRoster(null);
       setError((cause as Error).message);
     } finally { setBusy(false); }
-  }
+  }, [roomId]);
 
-  async function navigate(next: Screen) {
+  const navigate = useCallback(async (next: Screen) => {
     await load(async () => {
       if (next === "wishlist") setWishlist(await request<Wishlist>("me/wishlist"));
       if (next === "mail") setThreads(await request<Thread[]>("threads"));
@@ -210,7 +212,13 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
       setProfile(null);
       setConversation(null);
     });
-  }
+  }, [load, request]);
+
+  useEffect(() => {
+    if (!roster || mailLinkHandled.current || new URLSearchParams(location.search).get("mail") !== "1") return;
+    mailLinkHandled.current = true;
+    void navigate("mail");
+  }, [roster, navigate]);
 
   if (roomId && !roster) return <main className="shell rooms-shell">
     <a href="/rooms">← Комнаты</a>
@@ -226,6 +234,7 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
 
   if (!roster) return <Entrance state={initial ? ["wait", "открываем почту"] : error ? ["err", "почта не открылась"] : ["wait", "ждём приглашение"]}>
     {initial ? <p role="status">Открываем почту…</p> : <p>Для входа открой личное приглашение от организатора.</p>}
+    {guest && <InstalledInvitation />}
     {error && <p role="alert" className="error">{error} <button onClick={() => location.reload()}>Обновить</button></p>}
     {showRooms && <div className="room-links">
       <a className="room-link primary" href="/rooms?mode=create">Создать комнату</a>
@@ -321,6 +330,7 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
       {screen === "mail" && <section className="detail">
         {!conversation ? <>
           <div className="row head"><h1>Почта</h1><button disabled={busy} onClick={() => navigate("mail")}>Обновить</button></div>
+          <PushSettings request={request} />
           {!threads.length && <p className="blank">Писем пока нет. Задать вопрос можно из чужого вишлиста.</p>}
           {threads.length > 0 && <div className="threads">{threads.map(thread => <button className="thread" key={thread.id} disabled={busy} data-dir={thread.incoming ? "in" : "out"} onClick={() =>
             load(async () => setConversation(await request("threads/" + thread.id)))

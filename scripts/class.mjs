@@ -28,6 +28,7 @@ try {
       await tx`grant update on santa.wishlists to ${tx(role)}`;
       await tx`grant insert on santa.threads, santa.messages to ${tx(role)}`;
       await tx`grant update (body) on santa.messages to ${tx(role)}`;
+      await tx`grant insert, update, delete on santa.push_subscriptions to ${tx(role)}`;
     });
   } else if (action === "seed" || action === "reissue") {
     const origin = new URL(process.env.SITE_ORIGIN ?? "http://localhost:3000").origin;

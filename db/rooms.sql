@@ -29,6 +29,14 @@ create table if not exists game.sessions (
   expires timestamptz not null,
   foreign key (room,member) references game.members(room,id) on delete cascade
 );
+create table if not exists game.push_subscriptions (
+  scope text not null,
+  endpoint text not null,
+  session_hash text not null references game.sessions on delete cascade,
+  p256dh text not null,
+  auth text not null,
+  primary key (scope, endpoint)
+);
 create table if not exists game.recovery (
   hash text primary key,
   room uuid not null,

@@ -11,10 +11,11 @@ const display = Handjet({ subsets: ["latin", "cyrillic"], axes: ["ELGR", "ELSH"]
 const hand = Caveat({ subsets: ["latin", "cyrillic"], variable: "--font-hand" });
 
 export const metadata: Metadata = {
-  title: "Тайный Санта · НИШ",
-  description: "Новогодняя почта класса",
+  title: "Тайный Санта",
+  description: "Новогодняя почта для своей группы",
   robots: { index: false, follow: false },
   referrer: "no-referrer",
+  icons: { apple: "/push-icon-192.png" },
 };
 
 // Set the stored theme before the page paints.

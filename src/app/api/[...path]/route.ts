@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { messageInput, threadInput, wishlistInput } from "../../../contracts";
 import { database } from "../../../server/db";
+import { changePushSubscription, notifyMail, pushPublicKey } from "../../../server/push";
 import { hashToken, issueToken, sessionCookie } from "../../../server/token";
 
 export const dynamic = "force-dynamic";
@@ -15,6 +16,7 @@ const unauthorized = () => error(401, "Войдите по личному при
 const cookieOptions = { httpOnly: true, sameSite: "lax" as const, secure: process.env.NODE_ENV === "production", path: "/" };
 const empty = () => new NextResponse(null, { status: 204, headers });
 const uuid = z.uuid();
+const loginTestParticipant = "c7711bae-c2c3-46aa-9333-0f9da6cfac93";
 const horrorTesters = new Set([
   "5b1479f7-16fd-40d9-9c73-20bf8e53d787", // Али
   "97edbc46-7a15-4036-819b-3f37a1c5ae65", // Тамерлан
@@ -65,10 +67,21 @@ async function handle(request: NextRequest, context: { params: Promise<{ path: s
     `;
     if (!me) return unauthorized();
 
+    if (path === "push") {
+      const publicKey = pushPublicKey();
+      if (method === "GET") return reply({ publicKey });
+      if (method === "POST" && publicKey) {
+        if (Number(request.headers.get("content-length")) > 4096) return error(413, "Слишком большой запрос");
+        return reply(await changePushSubscription(sql, "class", hashToken(cookie), await request.json()));
+      }
+    }
+
     if (path === "class" && method === "GET") {
       const members = await sql`
         select p.id, p.name, w.updated from santa.participants p
-        left join santa.wishlists w on w.participant = p.id order by p.name, p.id
+        left join santa.wishlists w on w.participant = p.id
+        where p.id <> ${loginTestParticipant}
+        order by p.name, p.id
       `;
       return reply({ me, members, canPreviewHorror: horrorTesters.has(me.id) });
     }
@@ -111,7 +124,7 @@ async function handle(request: NextRequest, context: { params: Promise<{ path: s
       const { recipientId, body } = threadInput.parse(await request.json());
       const key = uuid.parse(request.headers.get("idempotency-key"));
       if (recipientId === me.id) return error(400, "Выберите одноклассника");
-      return await sql.begin(async tx => {
+      const result = await sql.begin(async tx => {
         await tx`select pg_advisory_xact_lock(hashtextextended(${me.id}, 0))`;
         const [existing] = await tx`
           select t.id, t.recipient, m.body from santa.threads t
@@ -128,23 +141,27 @@ async function handle(request: NextRequest, context: { params: Promise<{ path: s
         await tx`insert into santa.messages (thread, author, body, request) values (${thread.id}, ${me.id}, ${body}, ${key})`;
         return reply({ id: thread.id }, 201);
       });
+      if (result.status === 201) notifyMail(sql, "class", recipientId);
+      return result;
     }
 
     const channel = path.match(/^threads\/([^/]+)(\/messages)?$/);
     if (channel && uuid.safeParse(channel[1]).success) {
       const [thread] = await sql`
         select t.id, t.recipient = ${me.id} as incoming,
+          case when t.sender = ${me.id} then t.recipient else t.sender end as other,
           case when t.sender = ${me.id} then p.name else 'Анонимный Санта' end as name
         from santa.threads t join santa.participants p on p.id = t.recipient
         where t.id = ${channel[1]} and ${me.id} in (t.sender, t.recipient)
       `;
       if (!thread) return missing();
       if (!channel[2] && method === "GET") {
+        const { other, ...summary } = thread;
         const messages = await sql`
           select id, body, author = ${me.id} as mine, created
           from santa.messages where thread = ${thread.id} order by created, id
         `;
-        return reply({ thread, messages });
+        return reply({ thread: summary, messages });
       }
       if (channel[2] && method === "POST") {
         const { body } = messageInput.parse(await request.json());
@@ -152,10 +169,17 @@ async function handle(request: NextRequest, context: { params: Promise<{ path: s
         const [message] = await sql`
           insert into santa.messages (thread, author, body, request)
           values (${thread.id}, ${me.id}, ${body}, ${key})
-          on conflict (thread, author, request) do update set body = santa.messages.body
-          returning id, body
+          on conflict (thread, author, request) do nothing
+          returning id
         `;
-        return message.body === body ? reply({ id: message.id }) : error(409, "Этот запрос уже использован");
+        if (message) {
+          notifyMail(sql, "class", thread.other);
+          return reply({ id: message.id });
+        }
+        const [existing] = await sql`
+          select id, body from santa.messages where thread=${thread.id} and author=${me.id} and request=${key}
+        `;
+        return existing?.body === body ? reply({ id: existing.id }) : error(409, "Этот запрос уже использован");
       }
     }
     return missing();

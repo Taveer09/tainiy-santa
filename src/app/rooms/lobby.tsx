@@ -22,7 +22,7 @@ export function RoomLobby({ initialCode, initialCreate }: { initialCode: string;
   }, []);
 
   return <main className="shell rooms-shell">
-    <a href="/">← Главная · класс 9H</a>
+    <a href="/">← Главная</a>
     <Garland />
     <h1>Тайный Санта для своей группы</h1>
     <div className="room-links" aria-label="Действия с комнатой">
