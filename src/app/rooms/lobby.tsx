@@ -64,7 +64,7 @@ export function RoomLobby({ initialCode, initialCreate }: { initialCode: string;
             <option value="offline">Уже провели или проведём вживую</option>
             <option value="online">Проведём на сайте</option>
           </select></label>
-        </> : <label>Код комнаты<input name="code" autoCapitalize="characters" autoComplete="off" defaultValue={initialCode} minLength={10} maxLength={10} required /></label>}
+        </> : <label>Код комнаты<input name="code" autoCapitalize="characters" autoComplete="off" defaultValue={initialCode} minLength={5} maxLength={10} required /></label>}
         <label>Твоё имя<input name="name" required maxLength={50} autoComplete="nickname" /></label>
         <button className="primary" disabled={!ready}>{create ? "Создать" : "Войти в комнату"}</button>
       </fieldset>

@@ -1,4 +1,4 @@
-import { randomBytes, randomInt } from "node:crypto";
+import { randomInt } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { messageInput, threadInput, wishlistInput } from "../../../../contracts";
@@ -22,7 +22,8 @@ const createInput = z.object({
   budget: z.string().trim().max(80),
   drawing: z.boolean(),
 });
-const joinInput = z.object({ name, code: z.string().trim().toUpperCase().regex(/^[A-F0-9]{10}$/) });
+const roomCodeAlphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+const joinInput = z.object({ name, code: z.string().trim().toUpperCase().regex(/^(?:[2-9A-HJ-NP-Z]{5}|[A-F0-9]{10})$/) });
 const tokenInput = z.string().regex(/^[\w-]{43}$/);
 function roomsOrigin(request: NextRequest) {
   const host = request.headers.get("host") ?? request.nextUrl.host;
@@ -64,10 +65,16 @@ async function handle(request: NextRequest, context: { params: Promise<{ path: s
         const { title, name: organizer, exchangeDate, budget, drawing } = createInput.parse(await request.json());
         const token = issueToken(), recovery = issueToken();
         const id = await sql.begin(async tx => {
-          const [room] = await tx`
-            insert into game.rooms(code,title,exchange_date,budget,drawing)
-            values(${randomBytes(5).toString("hex").toUpperCase()},${title},${exchangeDate || null},${budget},${drawing}) returning id
-          `;
+          let room: { id: string } | undefined;
+          for (let attempt = 0; attempt < 5 && !room; attempt++) {
+            const code = Array.from({ length: 5 }, () => roomCodeAlphabet[randomInt(roomCodeAlphabet.length)]).join("");
+            [room] = await tx<{ id: string }[]>`
+              insert into game.rooms(code,title,exchange_date,budget,drawing)
+              values(${code},${title},${exchangeDate || null},${budget},${drawing})
+              on conflict (code) do nothing returning id
+            `;
+          }
+          if (!room) throw new Error("Could not allocate a room code");
           const [member] = await tx`
             insert into game.members(room,name,host,status) values(${room.id},${organizer},true,'approved') returning id
           `;
