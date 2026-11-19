@@ -122,7 +122,8 @@ try {
     assert.equal(overview.status, 200);
     const rooms = await overview.json();
     assert.ok(rooms.some(room => room.closed));
-    assert.ok(rooms.every(room => !("code" in room) && Number.isInteger(room.participants)));
+    assert.ok(rooms.every(room => !("code" in room) && room.participantNames.length === room.participants));
+    assert.ok(rooms.some(room => room.participantNames.includes("Мила")));
   }
   await db.exec("update santa.event set closed_at=now()");
   assert.equal((await request("class", "GET", anna)).status, 401);

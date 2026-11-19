@@ -13,7 +13,7 @@ type Room = {
   drawing: boolean;
   drawn: boolean;
   participants: number;
-  pending: number;
+  participantNames: string[];
 };
 
 const dateFormat = new Intl.DateTimeFormat("ru", { dateStyle: "long", timeZone: "UTC" });
@@ -49,7 +49,12 @@ export function RoomsOverview() {
         <ul>{rooms.map(room => <li key={room.id}>
           <h2>{room.title}</h2>
           <p>{room.closed ? "Комната закрыта" : room.joining ? "Вход по коду открыт" : "Вход по коду закрыт"}</p>
-          <p>Участников: {room.participants} · Заявок: {room.pending}</p>
+          <details>
+            <summary>Участники ({room.participants})</summary>
+            {room.participantNames.length ? <ul>
+              {room.participantNames.map((name, index) => <li key={index}>{name}</li>)}
+            </ul> : <p>В комнате пока никого нет.</p>}
+          </details>
           {room.exchangeDate && <p>Обмен {dateFormat.format(new Date(room.exchangeDate))}</p>}
           {room.budget && <p>Бюджет: {room.budget}</p>}
           <p>{room.drawing ? room.drawn ? "Жеребьёвка проведена" : "Жеребьёвка на сайте ожидается" : "Жеребьёвка вне сайта"}</p>

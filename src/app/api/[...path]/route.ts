@@ -74,7 +74,7 @@ async function handle(request: NextRequest, context: { params: Promise<{ path: s
         select r.id, r.title, r.exchange_date::text as "exchangeDate", r.budget, r.joining,
                r.closed_at is not null as closed, r.drawing, r.drawn_at is not null as drawn,
                count(m.id) filter (where m.status = 'approved')::int as participants,
-               count(m.id) filter (where m.status = 'pending')::int as pending
+               coalesce(json_agg(m.name order by m.name, m.id) filter (where m.status = 'approved'), '[]'::json) as "participantNames"
         from game.rooms r left join game.members m on m.room = r.id
         group by r.id
         order by r.closed_at nulls first, r.title, r.id
