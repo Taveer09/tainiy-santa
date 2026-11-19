@@ -89,3 +89,13 @@
 }
 .room-person .room-actions { margin: 0; }
 @media (max-width: 520px) { .room-fields { grid-template-columns: 1fr; gap: .15rem; } }
+
+.room-code-dialog {
+  width: min(30rem, calc(100% - 2rem));
+  max-height: calc(100% - 2rem);
+  color: var(--ink);
+}
+.room-code-dialog::backdrop { background: #0009; }
+.room-code-heading { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.room-code-heading h2 { margin: 0; }
+.room-code-heading button { min-width: 44px; font-size: 1.4rem; }

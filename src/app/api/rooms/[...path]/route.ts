@@ -23,6 +23,7 @@ const createInput = z.object({
   drawing: z.boolean(),
 });
 const roomCodeAlphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+const newRoomCode = () => Array.from({ length: 5 }, () => roomCodeAlphabet[randomInt(roomCodeAlphabet.length)]).join("");
 const joinInput = z.object({ name, code: z.string().trim().toUpperCase().regex(/^(?:[2-9A-HJ-NP-Z]{5}|[A-F0-9]{10})$/) });
 const tokenInput = z.string().regex(/^[\w-]{43}$/);
 function roomsOrigin(request: NextRequest) {
@@ -67,7 +68,7 @@ async function handle(request: NextRequest, context: { params: Promise<{ path: s
         const id = await sql.begin(async tx => {
           let room: { id: string } | undefined;
           for (let attempt = 0; attempt < 5 && !room; attempt++) {
-            const code = Array.from({ length: 5 }, () => roomCodeAlphabet[randomInt(roomCodeAlphabet.length)]).join("");
+            const code = newRoomCode();
             [room] = await tx<{ id: string }[]>`
               insert into game.rooms(code,title,exchange_date,budget,drawing)
               values(${code},${title},${exchangeDate || null},${budget},${drawing})
@@ -175,11 +176,27 @@ async function handle(request: NextRequest, context: { params: Promise<{ path: s
         z.object({ type: z.literal("joining"), open: z.boolean() }),
         z.object({ type: z.literal("recovery"), member: uuid }),
         z.object({ type: z.literal("draw") }),
+        z.object({ type: z.literal("shorten-code") }),
         z.object({ type: z.literal("close") }),
       ]).parse(await request.json());
       return await sql.begin(async tx => {
-        const [room] = await tx`select id,drawing,drawn_at,closed_at from game.rooms where id=${roomId} for update`;
+        const [room] = await tx`select id,code,drawing,drawn_at,closed_at from game.rooms where id=${roomId} for update`;
         if (!room || room.closed_at) return fail(410, "Комната уже закрыта.");
+        if (command.type === "shorten-code") {
+          if (room.code.length === 5) return reply({ code: room.code });
+          for (let attempt = 0; attempt < 5; attempt++) {
+            const code = newRoomCode();
+            try {
+              await tx.savepoint(savepoint => savepoint`
+                update game.rooms set code=${code} where id=${roomId}
+              `);
+              return reply({ code });
+            } catch (cause) {
+              if (!(cause instanceof Error && "code" in cause && cause.code === "23505")) throw cause;
+            }
+          }
+          return fail(503, "Не удалось подобрать короткий код. Попробуй ещё раз.");
+        }
         if (command.type === "close") {
           await tx`update game.rooms set joining=false,closed_at=now() where id=${roomId}`;
         } else if (command.type === "joining") {

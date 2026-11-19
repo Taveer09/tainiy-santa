@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 
-export async function roomsSmoke(origin, legacyCookie) {
+export async function roomsSmoke(origin, legacyCookie, roomsDb) {
   const session = response => ({
     cookie: response.headers.get("set-cookie").split(";")[0],
     path: response.headers.get("set-cookie"),
@@ -26,6 +26,17 @@ export async function roomsSmoke(origin, legacyCookie) {
   }
   const first = await create("Первая комната", true);
   const second = await create("Вторая комната", false);
+  const oldCode = "01234ABCDE";
+  await roomsDb.query("update game.rooms set code = $1 where id = $2", [oldCode, second.id]);
+  const shorten = (cookie, status) => call(second.id + "/manage", status, {
+    method: "POST", cookie, body: { type: "shorten-code" },
+  });
+  await shorten(first.cookie, 401);
+  const { data: shortened } = await shorten(second.cookie, 200);
+  assert.match(shortened.code, /^[2-9A-HJ-NP-Z]{5}$/);
+  assert.equal((await shorten(second.cookie, 200)).data.code, shortened.code);
+  await call("join", 404, { method: "POST", body: { name: "Гость", code: oldCode } });
+  await call("join", 200, { method: "POST", body: { name: "Гость", code: shortened.code } });
   const host = first.manager.members[0];
   const anotherHost = second.manager.members[0];
   const command = (body, status = 200) => call(first.id + "/manage", status, { method: "POST", cookie: first.cookie, body });

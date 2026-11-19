@@ -101,7 +101,7 @@ try {
     console.log("Passed: Chromium mobile and desktop browser flow");
   }
   const { roomsSmoke } = await import("./rooms.mjs");
-  await roomsSmoke(origin, anna);
+  await roomsSmoke(origin, anna, roomsDb);
   assert.equal((await (await request("class", "GET", anna)).json()).canPreviewHorror, false);
   assert.equal((await request("rooms-overview")).status, 401);
   assert.equal((await request("rooms-overview", "GET", anna)).status, 404);

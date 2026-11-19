@@ -39,6 +39,11 @@ export function RoomManagement({ room, onChange, onMembers, onClose }: {
   const [confirm, setConfirm] = useState<"" | "draw" | "close">("");
   const [baseUrl, setBaseUrl] = useState("");
   const [canShare, setCanShare] = useState(false);
+  const codeDialog = useRef<HTMLDialogElement>(null);
+  const prompted = useRef(false);
+  const [codeBusy, setCodeBusy] = useState(false);
+  const [codeError, setCodeError] = useState("");
+  const keepCodeKey = "santa:keep-room-code:" + room.id;
   const known = useRef<number | null>(null);
 
   useEffect(() => {
@@ -49,6 +54,29 @@ export function RoomManagement({ room, onChange, onMembers, onClose }: {
       if (token) setOwnLink(`${location.origin}/rooms/${room.id}#token=${token}`);
     } catch { /* storage is optional */ }
   }, [room.id]);
+
+  const legacyCode = manager?.code.length === 10 ? manager.code : "";
+  useEffect(() => {
+    if (!legacyCode || prompted.current) return;
+    prompted.current = true;
+    try { if (localStorage.getItem(keepCodeKey) === legacyCode) return; } catch { /* storage is optional */ }
+    codeDialog.current?.showModal();
+  }, [legacyCode, keepCodeKey]);
+
+  async function shortenCode() {
+    setCodeError("");
+    setCodeBusy(true);
+    try {
+      const { code } = await api<{ code: string }>(path, "POST", { type: "shorten-code" });
+      setManager(current => current && { ...current, code });
+      setCopied("");
+      codeDialog.current?.close();
+    } catch (cause) {
+      setCodeError((cause as Error).message);
+    } finally {
+      setCodeBusy(false);
+    }
+  }
 
   async function reload() {
     const next = await api<Manager>(path);
@@ -114,6 +142,26 @@ export function RoomManagement({ room, onChange, onMembers, onClose }: {
     approved.length < 2 ? "Для жеребьёвки нужны хотя бы двое — отправь группе ссылку выше." : "";
 
   return <>
+    <dialog ref={codeDialog} className="room-code-dialog composer" aria-labelledby="room-code-title"
+      onCancel={event => { if (codeBusy) event.preventDefault(); }}>
+      <div className="room-code-heading">
+        <h2 id="room-code-title">Код комнаты</h2>
+        <button type="button" className="quiet" aria-label="Закрыть" disabled={codeBusy}
+          onClick={() => codeDialog.current?.close()}>×</button>
+      </div>
+      <p>Оставь старый код или замени его кодом из 5 знаков.</p>
+      <p className="hint">После замены отправь группе новую ссылку. Старый код и старая ссылка для группы перестанут работать.</p>
+      {codeError && <p role="alert" className="error">{codeError}</p>}
+      <div className="room-actions">
+        <button type="button" className="primary" disabled={codeBusy} onClick={shortenCode}>
+          {codeBusy ? "Меняем код…" : "Получить короткий код"}
+        </button>
+        <button type="button" disabled={codeBusy} onClick={() => {
+          try { localStorage.setItem(keepCodeKey, legacyCode); } catch { /* storage is optional */ }
+          codeDialog.current?.close();
+        }}>Оставить старый код</button>
+      </div>
+    </dialog>
     {error && <p className="error" role="alert">{error}</p>}
 
     {manager && !manager.drawn && <section className="invite composer" aria-labelledby="invite-title">
@@ -160,6 +208,11 @@ export function RoomManagement({ room, onChange, onMembers, onClose }: {
         {copied === "own" && <p role="status" data-kind="ok">Скопировано. Сохрани её в заметках или отправь себе.</p>}
       </div>
     </section>}
+
+    {legacyCode && <button type="button" onClick={() => {
+      setCodeError("");
+      codeDialog.current?.showModal();
+    }}>Выбрать код комнаты</button>}
 
     <details className="room-management composer" onToggle={event => {
       if (event.currentTarget.open) void reload().catch(cause => setError((cause as Error).message));
