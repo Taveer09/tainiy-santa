@@ -53,7 +53,7 @@ export function RoomLobby({ initialCode, initialCreate }: { initialCode: string;
       }
     }}>
       <fieldset disabled={busy} key={String(create)}>
-        <legend>{create ? "Новая комната" : "Заявка на вход"}</legend>
+        <legend>{create ? "Новая комната" : "Вход по коду"}</legend>
         {create ? <>
           <label>Название комнаты<input name="title" autoComplete="off" required maxLength={70} /></label>
           <div className="room-fields">
@@ -66,8 +66,7 @@ export function RoomLobby({ initialCode, initialCreate }: { initialCode: string;
           </select></label>
         </> : <label>Код комнаты<input name="code" autoCapitalize="characters" autoComplete="off" defaultValue={initialCode} minLength={10} maxLength={10} required /></label>}
         <label>Твоё имя<input name="name" required maxLength={50} autoComplete="nickname" /></label>
-        {!create && <p className="hint">Организатор подтвердит заявку и откроет доступ к комнате.</p>}
-        <button className="primary" disabled={!ready}>{create ? "Создать" : "Отправить заявку"}</button>
+        <button className="primary" disabled={!ready}>{create ? "Создать" : "Войти в комнату"}</button>
       </fieldset>
       {error && <p role="alert" className="error">{error}</p>}
     </form>

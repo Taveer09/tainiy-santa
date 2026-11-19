@@ -48,7 +48,7 @@ export function RoomsOverview() {
         rooms.length === 0 ? <p>Комнат пока нет.</p> :
         <ul>{rooms.map(room => <li key={room.id}>
           <h2>{room.title}</h2>
-          <p>{room.closed ? "Комната закрыта" : room.joining ? "Приём заявок открыт" : "Приём заявок закрыт"}</p>
+          <p>{room.closed ? "Комната закрыта" : room.joining ? "Вход по коду открыт" : "Вход по коду закрыт"}</p>
           <p>Участников: {room.participants} · Заявок: {room.pending}</p>
           {room.exchangeDate && <p>Обмен {dateFormat.format(new Date(room.exchangeDate))}</p>}
           {room.budget && <p>Бюджет: {room.budget}</p>}

@@ -37,13 +37,10 @@ export async function roomsSmoke(origin, legacyCookie) {
 
   const { response: joined } = await call("join", 200, { method: "POST", body: { name: "Мила", code: first.manager.code } });
   const { cookie: mila } = session(joined);
-  assert.deepEqual((await board(mila)).data, { pending: true, title: "Первая комната" });
-  await call(first.id + "/me/wishlist", 403, { cookie: mila });
-  await command({ type: "draw" }, 409);
-  const { data: pending } = await call(first.id + "/manage", 200, { cookie: first.cookie });
-  const member = pending.members.find(person => person.status === "pending");
-  await command({ type: "approval", member: anotherHost.id, approve: true }, 404);
-  await command({ type: "approval", member: member.id, approve: true });
+  const joinedBoard = (await board(mila)).data;
+  const member = joinedBoard.me;
+  assert.equal(member.name, "Мила");
+  await call(first.id + "/me/wishlist", 200, { cookie: mila });
   await call(first.id + "/manage", 404, { cookie: mila });
   assert.equal((await board(mila)).data.members.length, 2);
 

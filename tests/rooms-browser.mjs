@@ -17,10 +17,7 @@ export async function roomsBrowser(origin, browser, legacy) {
 
     await guest.goto(await organizer.getByLabel("Ссылка для группы").inputValue());
     await guest.getByLabel("Твоё имя").fill("Саша");
-    await guest.getByRole("button", { name: "Отправить заявку" }).click();
-    await expect(guest.getByRole("status")).toContainText("Заявка отправлена");
-    await organizer.getByRole("button", { name: "Обновить заявки" }).click();
-    await organizer.getByRole("button", { name: "Принять", exact: true }).click();
+    await guest.getByRole("button", { name: "Войти в комнату" }).click();
     await expect(guest.locator(".envelope")).toHaveCount(2, { timeout: 12_000 });
     await organizer.getByRole("button", { name: "Провести жеребьёвку" }).click();
     await expect(organizer.getByText(/Ты даришь:/)).toContainText("Саша");

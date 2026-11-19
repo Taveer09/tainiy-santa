@@ -83,15 +83,16 @@ async function handle(request: NextRequest, context: { params: Promise<{ path: s
       return await sql.begin(async tx => {
         const [room] = await tx`select id,joining,closed_at from game.rooms where code=${code} for update`;
         if (!room || room.closed_at) return missing();
-        if (!room.joining) return fail(409, "Организатор закрыл приём заявок.");
+        if (!room.joining) return fail(409, "Организатор закрыл вход по коду.");
         const [existing] = await tx`
           select 1 from game.members where room=${room.id} and status<>'declined' and lower(name)=lower(${applicant})
         `;
         if (existing) return fail(409, "Это имя уже есть в комнате. Попроси организатора дать личную ссылку или выбери другое имя.");
         const [size] = await tx`select count(*)::int as total from game.members where room=${room.id} and status<>'declined'`;
-        if (size.total >= 50) return fail(409, "В комнате уже 50 заявок и участников.");
-        const [member] = await tx`insert into game.members(room,name) values(${room.id},${applicant}) returning id`;
+        if (size.total >= 50) return fail(409, "В комнате уже 50 участников.");
+        const [member] = await tx`insert into game.members(room,name,status) values(${room.id},${applicant},'approved') returning id`;
         await tx`insert into game.sessions(hash,room,member,expires) values(${hashToken(token)},${room.id},${member.id},now()+interval '90 days')`;
+        await tx`insert into game.wishlists(room,participant) values(${room.id},${member.id})`;
         return sessionResponse(String(room.id), token);
       });
     }

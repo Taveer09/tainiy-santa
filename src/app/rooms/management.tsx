@@ -90,7 +90,7 @@ export function RoomManagement({ room, onChange, onClose }: {
       <div className="room-actions">
         <button type="button" onClick={() => copy(sharedLink, "Ссылка для группы скопирована")}>Скопировать ссылку</button>
         {!manager.drawn && <button type="button" disabled={busy} onClick={() => run({ type: "joining", open: !manager.joining })}>
-          {manager.joining ? "Закрыть приём заявок" : "Открыть приём заявок"}
+          {manager.joining ? "Закрыть вход по коду" : "Открыть вход по коду"}
         </button>}
       </div>
       <div className="room-actions">
@@ -113,7 +113,7 @@ export function RoomManagement({ room, onChange, onClose }: {
       {manager.drawing && !manager.drawn && <div className="room-actions">
         <button type="button" className="primary" disabled={busy || pending.length > 0 || manager.members.length < 2}
           onClick={() => run({ type: "draw" })}>Провести жеребьёвку</button>
-        <p className="hint">Жеребьёвка закрепит пары и закроет приём заявок.</p>
+        <p className="hint">Жеребьёвка закрепит пары и закроет вход по коду.</p>
       </div>}
       {manager.drawn && <p>Жеребьёвка прошла. Каждый видит своего получателя.</p>}
     </>}
