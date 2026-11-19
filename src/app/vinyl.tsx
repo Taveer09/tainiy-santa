@@ -64,11 +64,18 @@ function Vinyl({ canPreviewHorror }: { canPreviewHorror: boolean }) {
   const [length, setLength] = useState(0);
   const [volume, setVolume] = useState(0.6);
 
-  useEffect(() => {
+  /* The montage stills load once someone starts skipping tracks (or may test the egg), not on every guest's first visit. */
+  const framesRequested = useRef(false);
+  const preloadFrames = () => {
+    if (framesRequested.current) return;
+    framesRequested.current = true;
     const frames = new Image();
     frames.fetchPriority = "low";
     frames.src = horrorFrames;
-  }, []);
+  };
+  useEffect(() => {
+    if (canPreviewHorror) preloadFrames();
+  });
 
   useEffect(() => {
     const player = audio.current;
@@ -195,6 +202,7 @@ function Vinyl({ canPreviewHorror }: { canPreviewHorror: boolean }) {
   function nextTrack() {
     const player = audio.current;
     if (!player || horrorSession.current) return;
+    preloadFrames();
     pendingResume.current?.();
     const resume = !player.paused;
     const next = (track + 1) % tracks.length;

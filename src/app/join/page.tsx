@@ -31,12 +31,15 @@ export default function Join() {
     void open(token.current);
   }, []);
 
-  return <Entrance state={
+  return <Entrance log={[
     status === "opening" ? ["wait", "открываем почту"] :
-    status === "missing" ? ["wait", "ждём приглашение"] : ["err", "вход не удался"]
-  }>
+    status === "missing" ? ["wait", "ждём приглашение"] : ["err", "вход не удался"],
+  ]}>
     {status === "opening" && <p role="status">Открываем почту…</p>}
-    {status === "missing" && <p>Открой личную ссылку от организатора.</p>}
+    {status === "missing" && <>
+      <p>Открой личную ссылку от организатора.</p>
+      <p className="hint">Нет ссылки, но есть код комнаты? <a href="/rooms">Войти по коду</a></p>
+    </>}
     {status === "invalid" && <p role="alert">Эта ссылка недействительна. Проверь, что скопировал её целиком, или попроси организатора выдать новую.</p>}
     {status === "retry" && <>
       <p className="error" role="alert">Не удалось открыть почту. Попробуй ещё раз.</p>

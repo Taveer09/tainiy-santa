@@ -8,8 +8,8 @@ export async function roomsBrowser(origin, browser, legacy) {
     await organizer.getByLabel("Название комнаты").fill("Ёлка у друзей");
     await organizer.getByLabel("Твоё имя").fill("Женя");
     await organizer.getByLabel("Бюджет").fill("5 000 ₸");
-    await organizer.getByLabel("Жеребьёвка").selectOption("online");
-    await organizer.getByRole("button", { name: "Создать", exact: true }).click();
+    await organizer.getByRole("radio", { name: /^На сайте/ }).check();
+    await organizer.getByRole("button", { name: "Создать комнату", exact: true }).click();
     await expect(organizer.getByText("Ёлка у друзей", { exact: true })).toBeVisible();
     await organizer.getByText(/Управление комнатой/).click();
     await expect(organizer.getByLabel("Код комнаты")).toHaveValue(/^[A-F0-9]{10}$/);
@@ -20,6 +20,7 @@ export async function roomsBrowser(origin, browser, legacy) {
     await guest.getByRole("button", { name: "Войти в комнату" }).click();
     await expect(guest.locator(".envelope")).toHaveCount(2, { timeout: 12_000 });
     await organizer.getByRole("button", { name: "Провести жеребьёвку" }).click();
+    await organizer.getByRole("button", { name: "Да, провести" }).click();
     await expect(organizer.getByText(/Ты даришь:/)).toContainText("Саша");
     await guest.getByRole("button", { name: "Обновить комнату" }).click();
     await expect(guest.getByText(/Ты даришь:/)).toContainText("Женя");
