@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { messageInput, threadInput, wishlistInput } from "../../../contracts";
+import { roomsDatabase } from "../../../server/rooms-db";
 import { database } from "../../../server/db";
 import { changePushSubscription, notifyMail, pushPublicKey } from "../../../server/push";
 import { hashToken, issueToken, sessionCookie } from "../../../server/token";
@@ -17,9 +18,10 @@ const cookieOptions = { httpOnly: true, sameSite: "lax" as const, secure: proces
 const empty = () => new NextResponse(null, { status: 204, headers });
 const uuid = z.uuid();
 const loginTestParticipant = "c7711bae-c2c3-46aa-9333-0f9da6cfac93";
+const organizerId = "97edbc46-7a15-4036-819b-3f37a1c5ae65"; // Тамерлан
 const horrorTesters = new Set([
   "5b1479f7-16fd-40d9-9c73-20bf8e53d787", // Али
-  "97edbc46-7a15-4036-819b-3f37a1c5ae65", // Тамерлан
+  organizerId,
 ]);
 
 async function handle(request: NextRequest, context: { params: Promise<{ path: string[] }> }) {
@@ -67,6 +69,21 @@ async function handle(request: NextRequest, context: { params: Promise<{ path: s
     `;
     if (!me) return unauthorized();
 
+    const canViewRooms = me.id === organizerId && Boolean(process.env.ROOMS_DATABASE_URL);
+    if (path === "rooms-overview" && method === "GET") {
+      if (!canViewRooms) return missing();
+      const rooms = await roomsDatabase()`
+        select r.id, r.title, r.exchange_date::text as "exchangeDate", r.budget, r.joining,
+               r.closed_at is not null as closed, r.drawing, r.drawn_at is not null as drawn,
+               count(m.id) filter (where m.status = 'approved')::int as participants,
+               count(m.id) filter (where m.status = 'pending')::int as pending
+        from game.rooms r left join game.members m on m.room = r.id
+        group by r.id
+        order by r.closed_at nulls first, r.title, r.id
+      `;
+      return reply(rooms);
+    }
+
     if (path === "push") {
       const publicKey = pushPublicKey();
       if (method === "GET") return reply({ publicKey });
@@ -83,7 +100,7 @@ async function handle(request: NextRequest, context: { params: Promise<{ path: s
         where p.id <> ${loginTestParticipant}
         order by p.name, p.id
       `;
-      return reply({ me, members, canPreviewHorror: horrorTesters.has(me.id) });
+      return reply({ me, members, canPreviewHorror: horrorTesters.has(me.id), canViewRooms });
     }
 
     const fields = sql`w.items, w.avoid, w.surprise, w.version, w.updated`;

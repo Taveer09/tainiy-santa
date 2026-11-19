@@ -103,6 +103,8 @@ try {
   const { roomsSmoke } = await import("./rooms.mjs");
   await roomsSmoke(origin, anna);
   assert.equal((await (await request("class", "GET", anna)).json()).canPreviewHorror, false);
+  assert.equal((await request("rooms-overview")).status, 401);
+  assert.equal((await request("rooms-overview", "GET", anna)).status, 404);
   for (const [id, name] of [
     ["5b1479f7-16fd-40d9-9c73-20bf8e53d787", "Али"],
     ["97edbc46-7a15-4036-819b-3f37a1c5ae65", "Тамерлан"],
@@ -113,7 +115,16 @@ try {
       [createHash("sha256").update(session).digest("hex"), id]);
     const response = await request("class", "GET", "santa_session=" + session);
     assert.equal(response.status, 200);
-    assert.equal((await response.json()).canPreviewHorror, true);
+    const roster = await response.json();
+    assert.equal(roster.canPreviewHorror, true);
+    assert.equal(roster.canViewRooms, name === "Тамерлан");
+    const overview = await request("rooms-overview", "GET", "santa_session=" + session);
+    assert.equal(overview.status, name === "Тамерлан" ? 200 : 404);
+    if (name === "Тамерлан") {
+      const rooms = await overview.json();
+      assert.ok(rooms.some(room => room.closed));
+      assert.ok(rooms.every(room => !("code" in room) && Number.isInteger(room.participants)));
+    }
   }
   await db.exec("update santa.event set closed_at=now()");
   assert.equal((await request("class", "GET", anna)).status, 401);
