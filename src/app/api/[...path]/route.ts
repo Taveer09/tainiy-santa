@@ -19,10 +19,8 @@ const empty = () => new NextResponse(null, { status: 204, headers });
 const uuid = z.uuid();
 const loginTestParticipant = "c7711bae-c2c3-46aa-9333-0f9da6cfac93";
 const organizerId = "97edbc46-7a15-4036-819b-3f37a1c5ae65"; // Тамерлан
-const horrorTesters = new Set([
-  "5b1479f7-16fd-40d9-9c73-20bf8e53d787", // Али
-  organizerId,
-]);
+const aliId = "5b1479f7-16fd-40d9-9c73-20bf8e53d787";
+const horrorTesters = new Set([aliId, organizerId]);
 
 async function handle(request: NextRequest, context: { params: Promise<{ path: string[] }> }) {
   const path = (await context.params).path.join("/");
@@ -69,7 +67,7 @@ async function handle(request: NextRequest, context: { params: Promise<{ path: s
     `;
     if (!me) return unauthorized();
 
-    const canViewRooms = me.id === organizerId && Boolean(process.env.ROOMS_DATABASE_URL);
+    const canViewRooms = (me.id === organizerId || me.id === aliId) && Boolean(process.env.ROOMS_DATABASE_URL);
     if (path === "rooms-overview" && method === "GET") {
       if (!canViewRooms) return missing();
       const rooms = await roomsDatabase()`

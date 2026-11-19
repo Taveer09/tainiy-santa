@@ -117,14 +117,12 @@ try {
     assert.equal(response.status, 200);
     const roster = await response.json();
     assert.equal(roster.canPreviewHorror, true);
-    assert.equal(roster.canViewRooms, name === "Тамерлан");
+    assert.equal(roster.canViewRooms, true);
     const overview = await request("rooms-overview", "GET", "santa_session=" + session);
-    assert.equal(overview.status, name === "Тамерлан" ? 200 : 404);
-    if (name === "Тамерлан") {
-      const rooms = await overview.json();
-      assert.ok(rooms.some(room => room.closed));
-      assert.ok(rooms.every(room => !("code" in room) && Number.isInteger(room.participants)));
-    }
+    assert.equal(overview.status, 200);
+    const rooms = await overview.json();
+    assert.ok(rooms.some(room => room.closed));
+    assert.ok(rooms.every(room => !("code" in room) && Number.isInteger(room.participants)));
   }
   await db.exec("update santa.event set closed_at=now()");
   assert.equal((await request("class", "GET", anna)).status, 401);
