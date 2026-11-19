@@ -11,21 +11,26 @@ const modeLabels: Record<Mode, string> = { wave: "волна", chase: "бегу�
 const defaults: Settings = { fx: true, garland: "wave", theme: "dark" };
 const listeners = new Set<() => void>();
 let settings: Settings | null = null;
+/* Only what the person chose: an effects value derived from reduced motion must keep following the system. */
+let chosen: Partial<Settings> = {};
 
 function read(): Settings {
   if (settings) return settings;
-  let saved: Partial<Settings> = {};
-  try { saved = JSON.parse(localStorage.getItem("santa:fx") ?? "{}") ?? {}; } catch { /* no storage or broken value: fall back to defaults */ }
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem("santa:fx") ?? "{}");
+    if (saved && typeof saved === "object") chosen = saved as Partial<Settings>;
+  } catch { /* no storage or broken value: fall back to defaults */ }
   return settings = {
-    fx: typeof saved.fx === "boolean" ? saved.fx : !matchMedia("(prefers-reduced-motion: reduce)").matches,
-    garland: modes.find(mode => mode === saved.garland) ?? "wave",
-    theme: saved.theme === "light" ? "light" : "dark",
+    fx: typeof chosen.fx === "boolean" ? chosen.fx : !matchMedia("(prefers-reduced-motion: reduce)").matches,
+    garland: modes.find(mode => mode === chosen.garland) ?? "wave",
+    theme: chosen.theme === "light" ? "light" : "dark",
   };
 }
 
 function write(patch: Partial<Settings>) {
   settings = { ...read(), ...patch };
-  try { localStorage.setItem("santa:fx", JSON.stringify(settings)); } catch { /* keep the choice for this visit only */ }
+  chosen = { ...chosen, ...patch };
+  try { localStorage.setItem("santa:fx", JSON.stringify(chosen)); } catch { /* keep the choice for this visit only */ }
   listeners.forEach(listener => listener());
 }
 
@@ -216,8 +221,27 @@ export function Cipher({ text }: { text: string }) {
   return <><span className="sr">{text}</span><span aria-hidden="true">{shown}</span></>;
 }
 
+/* The footer counts down to the exchange of the board on screen; without one it counts to New Year. */
+export type Exchange = { at: number; label: string; spoken: string };
+let exchange: Exchange | null = null;
+const exchangeListeners = new Set<() => void>();
+const subscribeExchange = (listener: () => void) => { exchangeListeners.add(listener); return () => { exchangeListeners.delete(listener); }; };
+
+export function useExchange(next: Exchange | null) {
+  const at = next?.at, label = next?.label, spoken = next?.spoken;
+  useEffect(() => {
+    exchange = at === undefined || label === undefined || spoken === undefined ? null : { at, label, spoken };
+    exchangeListeners.forEach(listener => listener());
+    return () => {
+      exchange = null;
+      exchangeListeners.forEach(listener => listener());
+    };
+  }, [at, label, spoken]);
+}
+
 function Countdown() {
   const { fx } = useSettings();
+  const target = useSyncExternalStore(subscribeExchange, () => exchange, () => null);
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
     setNow(Date.now());
@@ -225,13 +249,14 @@ function Countdown() {
     return () => clearInterval(timer);
   }, []);
   if (now === null) return <span className="countdown" />;
-  const exchange = Date.parse("2026-12-25T00:00:00+05:00");
-  if (now >= exchange) return <span className="countdown">С праздником!</span>;
-  const left = Math.ceil((exchange - now) / 1000);
+  const newYear = new Date(new Date(now).getFullYear() + 1, 0, 1).getTime();
+  const { at, label, spoken } = target ?? { at: newYear, label: "до Нового года", spoken: "До Нового года" };
+  if (now >= at) return <span className="countdown">С праздником!</span>;
+  const left = Math.ceil((at - now) / 1000);
   const two = (value: number) => String(value).padStart(2, "0");
   const hours = Math.floor(left % 86400 / 3600);
-  return <span className="countdown" role="timer" aria-label="До 25 декабря по времени Орала">
-    до 25 декабря {Math.floor(left / 86400)} д {fx ? `${two(hours)}:${two(Math.floor(left % 3600 / 60))}:${two(left % 60)}` : `${hours} ч`}
+  return <span className="countdown" role="timer" aria-label={spoken}>
+    {label} {Math.floor(left / 86400)} д {fx ? `${two(hours)}:${two(Math.floor(left % 3600 / 60))}:${two(left % 60)}` : `${hours} ч`}
   </span>;
 }
 
@@ -250,8 +275,11 @@ const greeting = `%c
  Тайный Санта. Списка пар тут нет: жеребьёвка проходит очно.
  Имя автора анонимного вопроса получателю не отправляется.`;
 
+/* Switches read like terminal checkboxes: the box shows the state, the name stays the same. */
+const box = (on: boolean) => <span className="box" aria-hidden="true">[{on ? "x" : " "}]</span>;
+
 export function StatusLine() {
-  const inRooms = usePathname().startsWith("/rooms");
+  const inLobby = usePathname() === "/rooms";
   const { fx, garland, theme } = useSettings();
   useEffect(() => {
     if (greeted) return;
@@ -261,19 +289,17 @@ export function StatusLine() {
   return <footer className="statusline">
     <div className="knit" aria-hidden="true" />
     <div className="statusline-in">
-      <button type="button" className="switch" aria-pressed={theme === "light"} onClick={() => write({ theme: theme === "light" ? "dark" : "light" })}>Светлая тема</button>
-      <button type="button" className="switch" onClick={() => write({ fx: !fx })}>эффекты: {fx ? "вкл" : "выкл"}</button>
+      <button type="button" className="switch" aria-pressed={theme === "light"} onClick={() => write({ theme: theme === "light" ? "dark" : "light" })}>{box(theme === "light")}светлая тема</button>
+      <button type="button" className="switch" aria-pressed={fx} onClick={() => write({ fx: !fx })}>{box(fx)}эффекты</button>
       <button type="button" className="switch" disabled={!fx} onClick={() => write({ garland: modes[(modes.indexOf(garland) + 1) % modes.length] })}>гирлянда: {modeLabels[garland]}</button>
-      {!inRooms && <Countdown />}
+      {!inLobby && <Countdown />}
     </div>
   </footer>;
 }
 
-/* Shared frame of the sign-in screens: garland, sign, ribbon and a short boot log that reports real state. */
-export type BootLine = ["ok" | "wait" | "off" | "err", string];
-export function Entrance({ state, children }: { state: BootLine; children: ReactNode }) {
-  const { fx, garland } = useSettings();
-  const log: BootLine[] = [fx ? ["ok", "снег идёт"] : ["off", "снег выключен"], fx ? ["ok", "гирлянда: " + modeLabels[garland]] : ["off", "гирлянда не мигает"], state];
+/* Shared frame of the sign-in screens: garland, sign, ribbon, a short line about the site and a boot log. */
+export type BootLine = ["ok" | "wait" | "off" | "err" | "step", string];
+export function Entrance({ log, lede, children }: { log: BootLine[]; lede?: ReactNode; children: ReactNode }) {
   return <>
     <Garland />
     <main className="welcome">
@@ -287,7 +313,11 @@ export function Entrance({ state, children }: { state: BootLine; children: React
         </svg>
         <i />
       </div>
-      <ul className="boot" aria-hidden="true">{log.map(([kind, text], index) => <li key={index} data-kind={kind} style={{ "--i": index } as CSSProperties}>{text}</li>)}</ul>
+      {lede && <p className="lede">{lede}</p>}
+      {/* Steps are content and stay readable; status lines repeat the live region below, so they are hidden from assistive tech. */}
+      <ol className="boot" aria-hidden={log.every(([kind]) => kind !== "step") || undefined}>
+        {log.map(([kind, text], index) => <li key={kind + text} data-kind={kind} style={{ "--i": index } as CSSProperties}>{text}</li>)}
+      </ol>
       {children}
     </main>
   </>;

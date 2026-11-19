@@ -10,7 +10,6 @@
   gap: .65rem;
   margin-block: .8rem;
 }
-.room-links [aria-pressed="true"] { border-color: var(--amber); color: var(--amber); }
 .room-link {
   display: inline-flex;
   min-height: 44px;
@@ -22,9 +21,46 @@
 }
 .welcome .room-link { display: inline-flex; margin: 0; padding: .4rem .75rem; }
 .room-link.primary:hover { color: var(--amber-ink); }
-.room-form { max-width: 38rem; margin-top: 1.2rem; }
-.room-form legend { color: var(--amber); margin-bottom: .55rem; }
+.rooms-shell .recent { margin: .5rem 0 0; }
+.room-tabs { margin-top: 1.4rem; }
+.room-form { margin-top: 1.2rem; }
 .room-form label { margin-bottom: .9rem; }
+.room-form .hint { margin: -.4rem 0 1rem; }
+.room-form input::placeholder { color: var(--dim); opacity: .75; }
+.rooms-shell .code, .invite .code { font-size: 1.35rem; letter-spacing: .18em; text-transform: uppercase; font-variant-numeric: tabular-nums; }
+.room-form .code::placeholder { letter-spacing: .18em; opacity: .4; }
+
+/* Organizer: inviting is the first job, so it sits open above the folded controls */
+.invite, .keep { display: grid; gap: .2rem; margin-block: 1rem; }
+.invite h2 { margin: 0 0 .2rem; color: var(--amber); font: 600 2rem/1 var(--display); font-variation-settings: "ELSH" 2, "ELGR" 1; text-shadow: 0 0 .7em rgba(242, 193, 78, .3); }
+.invite > p, .keep > p { max-width: 60ch; margin: 0 0 .7rem; }
+.invite .code { color: var(--amber); font: 600 2rem/1.1 var(--display); letter-spacing: .14em; }
+.invite .room-fields label { margin-bottom: .6rem; }
+.invite .room-actions { margin-block: .2rem .4rem; }
+.invite .tally { color: var(--dim); font-size: .8rem; font-variant-numeric: tabular-nums; }
+.invite .draw { margin-top: .8rem; padding-top: .9rem; border-top: 1px dashed var(--rule-hi); }
+.invite .draw .hint { flex: 1 1 16rem; margin: 0; }
+.invite > .quiet { justify-self: start; margin-left: -.4rem; font-size: .8rem; }
+.confirm { margin-top: .8rem; padding: .8rem .9rem; border: 1px solid var(--amber); border-radius: 4px; background: var(--panel-hi); }
+.confirm p { margin: 0 0 .6rem; }
+.confirm .room-actions { margin: 0; }
+.keep { border-style: dashed; border-color: var(--amber); }
+.keep h2 { margin: 0 0 .3rem; color: var(--amber); font-size: .95rem; }
+.keep .room-actions { margin: .5rem 0 0; }
+.keep [role="status"], .invite [role="status"] { margin: 0; font-size: .8rem; }
+
+/* The draw choice: two answers with their consequence spelled out, instead of a terse select */
+.choice { display: grid; gap: .5rem; margin: 0 0 1rem; }
+.choice legend { margin-bottom: .45rem; color: var(--dim); font-size: .8rem; }
+.choice label { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .7rem; align-items: start; margin: 0; padding: .7rem .8rem; border: 1px solid var(--rule-hi); border-radius: 4px; background: var(--field); color: var(--dim); cursor: pointer; transition: border-color 140ms, background-color 140ms; }
+.choice label:has(:checked) { border-color: var(--amber); background: var(--panel-hi); }
+.choice strong { display: block; margin-bottom: .15rem; color: var(--ink); font-size: .9rem; }
+.choice input { appearance: none; width: 1.05rem; height: 1.05rem; margin: .15rem 0 0; border: 1.5px solid var(--rule-hi); border-radius: 50%; background: var(--night); cursor: pointer; }
+.choice input:checked { border-color: var(--amber); background: radial-gradient(circle, var(--amber) 0 40%, transparent 46%), var(--night); }
+.choice input:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) {
+  .choice label:hover { border-color: var(--amber); }
+}
 .room-form select {
   display: block;
   width: 100%;
