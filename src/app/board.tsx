@@ -120,14 +120,18 @@ function WishlistEditor({ initial, onSave, onDirty, persist }: { initial: Wishli
 /* The envelopes swing onto the string once per visit; coming back from a letter shows them at rest. */
 let hung = false;
 const delays = [0, 50, 95, 135, 170, 200, 225, 245, 260];
+const recentWishlistWindow = 24 * 60 * 60 * 1000;
 
 function Envelopes({ roster, busy, opening, named, target, open }: { roster: Roster; busy: boolean; opening: string | null; named: string | null; target?: string; open: (member: Classmate) => void }) {
   const [intro] = useState(() => !hung);
   useEffect(() => { hung = true; }, []);
+  const now = Date.now();
   return <div className={intro ? "envelopes intro" : "envelopes"}>{roster.members.map((member, index) => {
     const { tone, emblem, tilt } = look(member.id);
+    const age = member.updated ? now - Date.parse(member.updated) : Infinity;
+    const recent = age >= 0 && age < recentWishlistWindow;
     return <button className="envelope" key={member.id} disabled={busy} data-tone={tone} data-state={member.updated ? "sealed" : "empty"}
-      data-opening={opening === member.id || undefined} onClick={() => open(member)}
+      data-opening={opening === member.id || undefined} data-recent={recent || undefined} onClick={() => open(member)}
       style={{ "--tilt": tilt + "deg", "--delay": delays[Math.min(index, delays.length - 1)] + "ms" } as CSSProperties}>
       <span className="cord" aria-hidden="true">
         <svg viewBox="0 0 100 24" preserveAspectRatio="none"><path d="M0 2Q50 30 100 2" /></svg>
@@ -142,7 +146,8 @@ function Envelopes({ roster, busy, opening, named, target, open }: { roster: Ros
           {member.id === roster.me.id && <span className="you"><span className="sr"> · </span>ты</span>}
           {member.id === target && <span className="you target"><span className="sr"> · </span>ты даришь</span>}
         </span>
-        <small>{member.updated ? dateLabel(member.updated) : "Пока без пожеланий"}</small>
+        <small>{recent ? <span className="wishlist-updated">Вишлист обновлён</span> :
+          member.updated ? dateLabel(member.updated) : "Пока без пожеланий"}</small>
       </span>
     </button>;
   })}</div>;
