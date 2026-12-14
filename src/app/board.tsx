@@ -236,6 +236,8 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
   const [pending, setPending] = useState("");
   const [pendingDevice, setPendingDevice] = useState("");
   const [refresh, setRefresh] = useState(0);
+  const [managementRefresh, setManagementRefresh] = useState(0);
+  const refreshRoster = useCallback(() => setRefresh(value => value + 1), []);
   const [named, setNamed] = useState<string | null>(null);
   const [opening, setOpening] = useState<string | null>(null);
   const mailLinkHandled = useRef(false);
@@ -451,15 +453,18 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
         {room.exchangeDate && (screen !== "class" || profile) && <span>{copy.exchange} {new Intl.DateTimeFormat(locales[locale], { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(room.exchangeDate))}</span>}
         {room.budget && <span>{copy.budget} {room.budget}</span>}
         <RoomCalendar room={room} />
-        <button type="button" className="quiet" onClick={() => setRefresh(value => value + 1)}>{copy.refreshRoom}</button>
+        <button type="button" className="quiet" onClick={() => {
+          refreshRoster();
+          if (room.host) setManagementRefresh(value => value + 1);
+        }}>{copy.refreshRoom}</button>
       </aside>}
       {room && screen === "class" && !profile && <RoomDashboard room={room} members={roster.members} me={roster.me.id}
         exchange={progress?.roomId === roomId && progress?.member === roster.me.id ? progress.view : undefined}
         locale={locale} busy={busy} onNext={nextAction} />}
-      {room?.host && <div id="room-organizer" tabIndex={-1} className={dashboardStyles.jump}><RoomManagement room={room} onChange={() => {
+      {room?.host && <div id="room-organizer" tabIndex={-1} className={dashboardStyles.jump}><RoomManagement key={room.id + ":" + roster.me.id} room={room} refresh={managementRefresh} onChange={() => {
         setScreen("class"); setProfile(null); setConversation(null);
-        setRefresh(value => value + 1);
-      }} onMembers={() => setRefresh(value => value + 1)} onClose={() => {
+        refreshRoster();
+      }} onMembers={refreshRoster} onClose={() => {
         forgetRecent(room.id);
         location.replace("/rooms");
       }} /></div>}
