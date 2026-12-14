@@ -2,6 +2,7 @@
 
 import { useProductLocale } from "./locale";
 import { SHELL_COPY } from "../product/shell-copy";
+import { PostalHome } from "./postal-home";
 
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
@@ -308,6 +309,14 @@ export type BootLine = ["ok" | "wait" | "off" | "err" | "step", string];
 export function Entrance({ log, lede, children }: { log: BootLine[]; lede?: ReactNode; children: ReactNode }) {
   const { locale } = useProductLocale();
   const copy = SHELL_COPY[locale];
+  // Only the public landing has a lede without a boot log. Invitation
+  // handoff and error screens retain their original compact terminal.
+  if (lede && !log.length) return <>
+    <Garland />
+    <PostalHome locale={locale} lede={lede} flake={<Sprite name="flake" />} star={<Sprite name="star" />}>
+      {children}
+    </PostalHome>
+  </>;
   return <>
     <Garland />
     <main className="welcome">

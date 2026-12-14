@@ -1,0 +1,73 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+import type { ProductLocale } from "../product/locale";
+import { SHELL_COPY } from "../product/shell-copy";
+import styles from "./postal-home.module.css";
+
+const POST_COPY = {
+  ru: {
+    post: "Зимняя почта", audience: "Игра для компании", open: "Открыть письмо", close: "Перевернуть обратно",
+    example: "Пример жеребьёвки", to: "Вы дарите Саше", wish: "«Хочу тёплые варежки и чай с мандарином»",
+    route: ["Соберите друзей", "Вытяните имя", "Обменяйтесь подарками"],
+  },
+  kk: {
+    post: "Қысқы пошта", audience: "Достарға арналған ойын", open: "Хатты ашу", close: "Кері аудару",
+    example: "Жеребе үлгісі", to: "Сен Сашаға сыйлық бересің", wish: "«Жылы қолғап пен мандарин қосылған шай алғым келеді»",
+    route: ["Достарыңды жина", "Жеребе тарт", "Сыйлық алмас"],
+  },
+  en: {
+    post: "Winter post", audience: "A game for friends", open: "Open the letter", close: "Turn it back over",
+    example: "Example draw", to: "You’re giving to Sasha", wish: "“I’d love warm mittens and tangerine tea.”",
+    route: ["Gather friends", "Draw a name", "Exchange gifts"],
+  },
+} as const;
+
+// This teaching example is independent of session, roster and draw data.
+function SamplePostcard({ locale, seal }: { locale: ProductLocale; seal: ReactNode }) {
+  const [opened, setOpened] = useState(false);
+  const t = POST_COPY[locale];
+  return <div className={styles.stack}>
+    <button type="button" className={styles.postcard} data-postcard="" aria-expanded={opened}
+      aria-label={opened ? t.close : t.open} aria-controls="postcard-example" onClick={() => setOpened(value => !value)}>
+      <span className={styles.front} aria-hidden="true">
+        <img src="/winter-postcard.png" width={260} height={160} alt="" />
+        <span>{t.open} <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M2 14 14 2M3 2h11v11" /></svg></span>
+      </span>
+      <span className={styles.back} aria-hidden={!opened} id="postcard-example">
+        <small>{t.example}</small>
+        <strong>{t.to}</strong>
+        <span>{t.wish}</span>
+        <span className={styles.close}>← {t.close}</span>
+      </span>
+      <span aria-hidden="true" className={styles.seal}>{seal}</span>
+    </button>
+    <span role="status" className="sr">{opened ? [t.example, t.to, t.wish].join(". ") : ""}</span>
+  </div>;
+}
+
+export function PostalHome({ locale, lede, children, flake, star }: {
+  locale: ProductLocale; lede: ReactNode; children: ReactNode; flake: ReactNode; star: ReactNode;
+}) {
+  const t = POST_COPY[locale];
+  const brand = SHELL_COPY[locale].brand;
+  const [first, second] = brand.split(" ");
+  return <main className={"welcome " + styles.home} data-post-office="">
+    <div className={styles.masthead}>{flake}{t.post}</div>
+    <div className={styles.spread}>
+      <section className={styles.start}>
+        <div className={styles.eyebrow}>{t.audience}</div>
+        <h1 className={styles.title} aria-label={brand}>{first} <span>{second}</span></h1>
+        <p className="lede">{lede}</p>
+        {children}
+      </section>
+      <SamplePostcard locale={locale} seal={star} />
+    </div>
+    <ol className={styles.route}>
+      {t.route.map((step, i) => <li key={step}>
+        <span aria-hidden="true">0{i + 1}</span>{step}
+        {i !== t.route.length - 1 && <i aria-hidden="true" />}
+      </li>)}
+    </ol>
+  </main>;
+}
