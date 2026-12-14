@@ -114,7 +114,7 @@ function WishlistEditor({ initial, onSave, onDirty, persist, preview }: { initia
               setDraft({ ...draft, items: draft.items.map(other => other.id === item.id ? { ...other, [field]: value } : other) });
             }} />
           </label>)}
-          {preview && <ProductPreview url={item.url ?? ""} request={preview} locale={locale} onApply={product => {
+          {preview && <ProductPreview url={item.url ?? ""} request={preview} locale={locale} canApply={!item.title.trim()} onApply={product => {
             if (!product.title) return;
             setDraft(current => ({
               ...current,

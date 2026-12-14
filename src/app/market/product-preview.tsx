@@ -7,16 +7,16 @@ export type { ProductPreviewData };
 type Locale = "ru" | "kk" | "en";
 const copy = {
   ru: {
-    look: "Подставить по ссылке", loading: "Проверяем ссылку…", use: "Использовать данные", no: "На странице не нашлось данных о товаре. Можно заполнить идею вручную.",
-    offline: "Не удалось прочитать страницу. Можно заполнить идею вручную.", photo: "Фото в магазине", found: "Данные со страницы магазина", saved: "Данные перенесены в черновик",
+    look: "Подставить по ссылке", loading: "Проверяем ссылку…", use: "Подставить название", no: "На странице не нашлось данных о товаре. Можно заполнить идею вручную.",
+    offline: "Не удалось прочитать страницу. Можно заполнить идею вручную.", photo: "Фото в магазине", found: "Данные со страницы магазина", saved: "Название добавлено в черновик",
   },
   kk: {
-    look: "Сілтемеден толтыру", loading: "Сілтеме тексерілуде…", use: "Деректерді қолдану", no: "Беттен тауар деректері табылмады. Қолмен толтыра аласың.",
-    offline: "Бетті оқу мүмкін болмады. Қолмен толтыра аласың.", photo: "Дүкендегі сурет", found: "Дүкен бетіндегі деректер", saved: "Деректер нобайға енгізілді",
+    look: "Сілтемеден толтыру", loading: "Сілтеме тексерілуде…", use: "Атауын қолдану", no: "Беттен тауар деректері табылмады. Қолмен толтыра аласың.",
+    offline: "Бетті оқу мүмкін болмады. Қолмен толтыра аласың.", photo: "Дүкендегі сурет", found: "Дүкен бетіндегі деректер", saved: "Атауы нобайға енгізілді",
   },
   en: {
-    look: "Look up this link", loading: "Checking the link…", use: "Use these details", no: "No product details were found. You can fill in the idea yourself.",
-    offline: "Could not read the page. You can fill in the idea yourself.", photo: "Photo at the shop", found: "Details from the shop page", saved: "Details added to the draft",
+    look: "Look up this link", loading: "Checking the link…", use: "Use this title", no: "No product details were found. You can fill in the idea yourself.",
+    offline: "Could not read the page. You can fill in the idea yourself.", photo: "Photo at the shop", found: "Details from the shop page", saved: "Title added to the draft",
   },
 } as const;
 
@@ -33,14 +33,15 @@ function formatPrice(data: ProductPreviewData, locale: Locale) {
   return formatter.format(data.priceMinor / 10 ** places);
 }
 type State =
-  | { url: string; status: "loading" | "empty" | "unavailable" | "applied" }
-  | { url: string; status: "found"; product: ProductPreviewData };
+  | { url: string; status: "loading" | "empty" | "unavailable" }
+  | { url: string; status: "found" | "applied"; product: ProductPreviewData };
 
-export function ProductPreview({ url, request, onApply, locale = "ru" }: {
+export function ProductPreview({ url, request, onApply, canApply = true, locale = "ru" }: {
   url: string;
   request: (path: string, method?: string, body?: unknown) => Promise<unknown>;
   onApply: (preview: ProductPreviewData) => void;
   locale?: Locale;
+  canApply?: boolean;
 }) {
   const source = url.trim();
   const t = copy[locale];
@@ -70,7 +71,7 @@ export function ProductPreview({ url, request, onApply, locale = "ru" }: {
   }, [source, lookup]);
   if (!possible(source)) return null;
   const active = state?.url === source ? state : null;
-  const product = active?.status === "found" ? active.product : null;
+  const product = active?.status === "found" || active?.status === "applied" ? active.product : null;
   const note = active?.status === "loading" ? t.loading : active?.status === "empty" ? t.no :
     active?.status === "unavailable" ? t.offline : active?.status === "applied" ? t.saved : product ? t.found : "";
   return <div data-testid="product-preview">
@@ -79,10 +80,10 @@ export function ProductPreview({ url, request, onApply, locale = "ru" }: {
     {product && <div>
       <p>{[product.title, product.store, formatPrice(product, locale)].filter(Boolean).join(" · ")}</p>
       <div className="row">
-        <button type="button" className="quiet" onClick={() => {
+        {canApply && product.title && <button type="button" className="quiet" onClick={() => {
           onApply(product);
-          setState({ url: source, status: "applied" });
-        }}>{t.use}</button>
+          setState({ url: source, status: "applied", product });
+        }}>{t.use}</button>}
         {product.imageUrl && <a href={product.imageUrl} target="_blank" rel="noopener noreferrer nofollow">{t.photo} ↗</a>}
       </div>
     </div>}
