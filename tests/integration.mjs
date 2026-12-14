@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
 import { setTimeout } from "node:timers/promises";
 import { PGlite } from "@electric-sql/pglite";
 import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
@@ -14,9 +15,10 @@ const address = socket.getServerConn();
 const roomsDb = await PGlite.create();
 const roomsSocket = new PGLiteSocketServer({ db: roomsDb, host: "127.0.0.1", port: 0 });
 await roomsSocket.start();
-const origin = "http://127.0.0.1:3387";
+const port = process.env.SANTA_TEST_PORT || "3387";
+const origin = "http://127.0.0.1:" + port;
 const pushKeys = generateVAPIDKeys();
-const child = spawn(process.execPath, ["node_modules/next/dist/bin/next", "dev", "-H", "127.0.0.1", "-p", "3387"], {
+const child = spawn(process.execPath, ["node_modules/next/dist/bin/next", "dev", "-H", "127.0.0.1", "-p", port], {
   env: { ...process.env, DATABASE_URL: `postgres://postgres@${address}/postgres`, ROOMS_DATABASE_URL: `postgres://postgres@${roomsSocket.getServerConn()}/postgres`, SITE_ORIGIN: origin,
     VAPID_PUBLIC_KEY: pushKeys.publicKey, VAPID_PRIVATE_KEY: pushKeys.privateKey },
   stdio: "inherit",
@@ -32,6 +34,7 @@ function request(path, method = "GET", cookie = "", data, key = randomUUID()) {
 try {
   await db.exec(await readFile("db/schema.sql", "utf8"));
   await roomsDb.exec(await readFile("db/rooms.sql", "utf8"));
+  await roomsDb.exec(await readFile("db/rooms-v2.sql", "utf8"));
   const ids = Array.from({ length: 3 }, randomUUID);
   const tokens = ["a".repeat(43), "b".repeat(43), "c".repeat(43)];
   for (const [index, id] of ids.entries()) {
@@ -102,6 +105,19 @@ try {
   }
   const { roomsSmoke } = await import("./rooms.mjs");
   await roomsSmoke(origin, anna, roomsDb);
+  // Reapplying the additive migration must preserve existing drawn rooms and sessions.
+  await roomsDb.exec(await readFile("db/rooms-v2.sql", "utf8"));
+  const { coreSmoke } = await import("./v2-core.mjs");
+  await coreSmoke(origin, roomsDb);
+  // Module branches can be checked independently before the integration commit.
+  if (existsSync(new URL("./exchange.mjs", import.meta.url))) {
+    const { exchangeSmoke } = await import("./exchange.mjs");
+    await exchangeSmoke(origin, roomsDb);
+  }
+  if (existsSync(new URL("./v2-qa.mjs", import.meta.url))) {
+    const { qaSmoke } = await import("./v2-qa.mjs");
+    await qaSmoke(origin);
+  }
   assert.equal((await (await request("class", "GET", anna)).json()).canPreviewHorror, false);
   assert.equal((await request("rooms-overview")).status, 401);
   assert.equal((await request("rooms-overview", "GET", anna)).status, 404);
