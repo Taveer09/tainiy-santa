@@ -428,7 +428,7 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
     // The main actions are usable immediately; the legacy class lookup never blocks them.
     return <Entrance lede={guide.purpose} log={[]}>
       <RoomHomeControls showRooms={showRooms} locale={locale} />
-      {initial && <p role="status" className="hint">{copy.openingMail}</p>}
+      {initial && !showRooms && <p role="status" className="hint">{copy.openingMail}</p>}
       {!showRooms && !initial && <p className="hint">{copy.inviteNeeded}</p>}
       {error && <p role="alert" className="error">{error} <button onClick={() => location.reload()}>{copy.refresh}</button></p>}
       {guest && <InstalledInvitation />}
