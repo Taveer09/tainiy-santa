@@ -38,8 +38,8 @@ export async function exchangeBrowser(origin, browser, capture = async () => {})
     await button(receiving, "Я получил подарок").tap();
     await receiving.locator("summary").filter({ hasText: "Поблагодарить Санту" }).tap();
     await receiving.getByLabel("Записка Санте").fill("Как раз то, что хотелось!");
-    const png = await sharp({ create: { width: 64, height: 32, channels: 3, background: "#b3332e" } }).png().toBuffer();
-    await receiving.locator('input[type="file"]').setInputFiles({ name: "gift.png", mimeType: "image/png", buffer: png });
+    const uploadPng = await sharp({ create: { width: 64, height: 32, channels: 3, background: "#b3332e" } }).png().toBuffer();
+    await receiving.locator('input[type="file"]').setInputFiles({ name: "gift.png", mimeType: "image/png", buffer: uploadPng });
     await expect(receiving.locator('img[src^="data:image/jpeg"]')).toBeVisible();
     await button(receiving, "Поблагодарить Санту").tap();
     await expect(receiving.locator('img[src^="/api/"]')).toBeVisible();
@@ -58,11 +58,14 @@ export async function exchangeBrowser(origin, browser, capture = async () => {})
     await button(receiving, "Подготовить карточку для Stories").tap();
     const link = receiving.locator("a[download]");
     await expect(link).toBeVisible({ timeout: 15_000 });
-    const size = await link.evaluate(async element => {
-      const png = await createImageBitmap(await (await fetch(element.href)).blob());
-      return [png.width, png.height];
-    });
-    assert.deepEqual(size, [1080,1920]);
+    const [download] = await Promise.all([member.waitForEvent("download", { timeout: 15_000 }), link.tap()]);
+    assert.equal(download.suggestedFilename(), "tainiy-santa-story.png");
+    const stream = await download.createReadStream();
+    const chunks = [];
+    for await (const chunk of stream) chunks.push(chunk);
+    const png = await sharp(Buffer.concat(chunks)).metadata();
+    assert.deepEqual([png.format, png.width, png.height], ["png", 1080, 1920]);
+    await download.delete();
     await capture(member, "exchange-reveal");
     for (const [locale, title] of [["ru","Обмен подарками"],["kk","Сыйлық алмасу"],["en","Gift exchange"]]) {
       await member.evaluate(code => localStorage.setItem("santa:locale",code), locale);
