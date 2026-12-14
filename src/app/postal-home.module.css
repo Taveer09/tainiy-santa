@@ -305,6 +305,14 @@
   :global(:root:not([data-fx="off"])) .art[data-live="yes"] .lamplight {
     animation: postal-lamps 7.7s ease-in-out infinite alternate;
   }
+  /* Four slow flakes in the economical scene; desktop Full can spend more. */
+  :global(:root:not([data-fx="off"])) .art[data-live="yes"] .snow i:nth-child(3n + 2) {
+    display: block;
+    animation-name: postal-fall;
+    animation-duration: 13.1s;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+  }
   @media (hover: hover) and (pointer: fine) {
     :global(:root:not([data-fx="off"]):not([data-motion="lite"])) .art[data-live="yes"]:not([data-lite]) {
       & img {
@@ -317,7 +325,10 @@
       }
       & .snow i {
         display: block;
-        animation: postal-fall 12.3s linear infinite;
+        animation-name: postal-fall;
+        animation-duration: 12.3s;
+        animation-timing-function: linear;
+        animation-iteration-count: infinite;
       }
       & .snow i[data-near] {
         width: 3px;
