@@ -24,3 +24,31 @@
   .refine { grid-template-columns: minmax(0,1fr); }
   .panel .entry button { text-align: start; }
 }
+
+.workbench:not([hidden]), .shopping, .receipt { display: grid; grid-template-columns: minmax(0,1fr); gap: .75rem; }
+.panel .workbench[hidden] { display: none; }
+.panel:has(.workbench[hidden]) { gap: .4rem; }
+.panel .workbench > .row:first-child { color: var(--dim); }
+.panel .row strong, .panel .number { color: var(--green); font-variant-numeric: tabular-nums; }
+.panel .number { font-weight: normal; font-size: .82em; }
+.panel .prompts { display: flex; flex-wrap: wrap; gap: .45rem; }
+.panel .prompts button { text-align: start; color: var(--cyan); padding: .35rem .6rem; font-size: .8rem; }
+.panel .entry button, .panel button, .panel a { overflow-wrap: anywhere; max-width: 100%; }
+.panel .receipt a, .panel .receipt summary { min-height: 44px; display: flex; align-items: center; }
+.panel .receipt summary { display: list-item; cursor: pointer; }
+.panel .shopping { border-top: 1px dashed var(--rule-hi); padding-top: .9rem; }
+.panel .amount input[aria-invalid="true"] { border-color: var(--error); }
+.panel .refine input, .panel .amount input, .panel .amount select { min-height: 46px; min-width: 0; }
+.panel .history { padding: .45rem; background: var(--field); }
+.panel .history div { border-color: var(--green); }
+.panel .receipt { padding: .75rem; background: var(--field); border-block: 1px dashed var(--rule-hi); }
+.panel .receipt .bundle { font-variant-numeric: tabular-nums; }
+@media (max-width: 470px) {
+  .panel .prompts button { flex: 1 1 auto; }
+  .panel .refine button { justify-self: stretch; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :global(:root:not([data-fx="off"])) .entry,
+  :global(:root:not([data-fx="off"])) .receipt { animation: arrival .18s var(--ease); }
+}
+@keyframes arrival { from { opacity: .4; transform: translateY(3px); } }

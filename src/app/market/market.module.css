@@ -1,0 +1,15 @@
+.market, .preview { overflow-wrap: anywhere; color: var(--sheet-ink); font-size: .875rem; }
+.market summary { min-height: 44px; padding-block: .55rem; cursor: pointer; }
+.market > summary { font: 700 1.52rem/1.2 var(--hand); }
+.market :is(label, small, p), .preview p { color: var(--sheet-dim); }
+.filters { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: .85rem; }
+.market .filters input { width: 100%; min-width: 0; min-height: 44px; font-size: 1rem; font-family: var(--mono); }
+.market .filters input[aria-invalid="true"] { border-bottom-color: var(--wax); }
+.market :is(button, a), .preview :is(a, button) { min-height: 44px; max-width: 100%; overflow-wrap: anywhere; }
+.market :is(a, small), .preview a { display: block; }
+.market li { padding-block: .4rem; border-top: 1px dashed var(--sheet-dim); }
+.market li p { font: inherit; }
+.preview .actions { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; }
+.preview p:empty, .market p:empty { margin: 0; }
+.preview [data-kind="ok"] { color: var(--pen); }
+@media (max-width: 540px) { .filters { grid-template-columns: minmax(0, 1fr); } }
