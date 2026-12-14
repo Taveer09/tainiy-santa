@@ -12,29 +12,50 @@ export function postalMotion() {
     !matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-let active: ViewTransition | undefined;
-let generation = 0;
+let active: Animation | undefined;
+
 export function postalTransition(update: () => void, kind: "letter" | "counter") {
-  const current = ++generation;
-  active?.skipTransition();
-  const root = document.documentElement;
-  delete root.dataset.postalTransition;
-  active = undefined;
-  if (!postalMotion() || document.documentElement.dataset.motion === "lite" || !document.startViewTransition) {
+  active?.cancel();
+  document.querySelector(".postal-motion-echo")?.remove();
+  if (!postalMotion() || document.documentElement.dataset.motion === "lite") {
     update();
     return;
   }
-  root.dataset.postalTransition = kind;
-  const transition = active = document.startViewTransition(() => {
-    if (generation === current) flushSync(update);
+  const paper = document.querySelector<HTMLElement>("[data-postal-reading] article.letter");
+  const from = kind === "letter" ? paper ?? document.querySelector<HTMLElement>("[data-opening] .env") : null;
+  const origin = from?.getBoundingClientRect();
+  // Commit before painting an effect. A fullscreen browser snapshot can
+  // suppress clicks while decoding an old view, so nothing takes that layer.
+  flushSync(update);
+  if (kind === "counter") {
+    const heading = document.querySelector<HTMLElement>("[data-postal-board] .detail h1, [data-ux-dashboard] h2");
+    if (heading?.animate) active = heading.animate(
+      [{ opacity: .6, transform: "translateX(-7px)" }, { opacity: 1, transform: "none" }],
+      { duration: 190, easing: "ease-out" },
+    );
+    return;
+  }
+  const to = paper
+    ? document.querySelector<HTMLElement>('[data-postal-board] .env[style*="letter"]')
+    : document.querySelector<HTMLElement>("[data-postal-reading] article.letter");
+  const target = to?.getBoundingClientRect();
+  if (!origin || !target || !origin.width || !origin.height || !target.width || !target.height ||
+    origin.bottom < 0 || origin.top > innerHeight || target.bottom < 0 || target.top > innerHeight) return;
+  const echo = document.createElement("span");
+  echo.className = "postal-motion-echo";
+  echo.setAttribute("aria-hidden", "true");
+  Object.assign(echo.style, {
+    width: Math.min(origin.width, innerWidth) + "px", height: Math.min(origin.height, innerHeight) + "px",
+    left: origin.left + "px", top: origin.top + "px",
   });
-  transition.ready.catch(() => undefined);
-  transition.finished.catch(() => undefined).finally(() => {
-    if (generation === current) {
-      delete root.dataset.postalTransition;
-      active = undefined;
-    }
-  });
+  document.body.append(echo);
+  const clean = () => echo.remove();
+  active = echo.animate([
+    { opacity: .58, transform: "none" },
+    { opacity: 0, transform: `translate(${target.left - origin.left}px,${target.top - origin.top}px)
+      scale(${Math.min(3, target.width / origin.width)},${Math.min(3, target.height / origin.height)})` },
+  ], { duration: 230, easing: "cubic-bezier(.15,.8,.27,1)" });
+  active.finished.then(clean, clean);
 }
 
 export function postalFlight(rect: DOMRect) {

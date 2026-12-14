@@ -1,18 +1,21 @@
 /* Short optical motion on existing paper, not a new renderer or a staged API operation. */
-@view-transition { navigation: auto; }
-::view-transition { pointer-events: none; }
-html[data-postal-pages]::view-transition-old(root) { animation: post-desk-away 155ms ease-out both; }
-html[data-postal-pages]::view-transition-new(root) { animation: post-desk-arrive 230ms var(--ease) both; }
-@keyframes post-desk-away { to { opacity: .65; transform: translateX(-10px); } }
-@keyframes post-desk-arrive { from { opacity: .72; transform: translateX(11px); } }
-html[data-postal-transition="counter"]::view-transition-old(root) { animation: post-desk-away 115ms ease-out both; }
-html[data-postal-transition="counter"]::view-transition-new(root) { animation: post-desk-arrive 205ms var(--ease) both; }
-html[data-postal-transition="letter"]::view-transition-group(letter) {
-  animation-duration: 310ms;
-  animation-timing-function: cubic-bezier(.15,.8,.24,1);
+.postal-motion-echo {
+  position: fixed; z-index: 22; pointer-events: none; border: 2px solid #b78d51; border-radius: 3px;
+  transform-origin: top left; background: #f0c983;
 }
-html[data-postal-transition="letter"]::view-transition-old(root),
-html[data-postal-transition="letter"]::view-transition-new(root) { animation: none; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-fx="off"]):not([data-motion="lite"]) main.santa-lobby .dispatch-heading {
+    animation: post-desk-arrive 210ms var(--ease) both;
+  }
+  html:not([data-fx="off"]):not([data-motion="lite"]) main.postal-demo .demo-mast {
+    animation: post-practice-arrive 245ms var(--ease) both;
+  }
+  html:not([data-fx="off"]):not([data-motion="lite"]) main[data-post-office] [data-ux-landing] {
+    animation: post-practice-arrive 185ms var(--ease) both;
+  }
+}
+@keyframes post-desk-arrive { from { opacity: .8; transform: translateX(9px); } }
+@keyframes post-practice-arrive { from { opacity: .82; transform: translateY(7px); } }
 .postal-paper-edge, .postal-sorting { display: none; }
 [data-postal-board] .env { position: relative; perspective: 550px; }
 [data-postal-board] .flap { transform-origin: 50% 1px; }
@@ -103,9 +106,9 @@ html[data-postal-transition="letter"]::view-transition-new(root) { animation: no
 @keyframes postal-stamp { 0% { opacity: 0; transform: rotate(-18deg) scale(1.55); } 47% { opacity: 1; transform: rotate(-9deg) scale(.92); } 66% { transform: rotate(-8deg) scale(1.04); } 100% { transform: rotate(-8deg); } }
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-old(root), ::view-transition-new(root), ::view-transition-group(letter) { animation: none !important; }
-  .postal-flight { display: none; }
+  .postal-flight, .postal-motion-echo { display: none; }
 }
-html[data-fx="off"] :is(.postal-flight, .postal-sorting) { display: none; }
+html[data-fx="off"] :is(.postal-flight, .postal-sorting, .postal-motion-echo) { display: none; }
 html[data-fx="off"]::view-transition-old(root), html[data-fx="off"]::view-transition-new(root),
 html[data-fx="off"]::view-transition-group(letter) { animation: none !important; }
 html[data-postal-paused] :is(.garland .bulb, .tree .orn) { animation-play-state: paused !important; }
