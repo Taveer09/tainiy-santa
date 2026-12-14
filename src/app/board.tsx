@@ -21,6 +21,7 @@ import { useHorrorPreviewPermission } from "./vinyl";
 const ProductPreview = dynamic(() => import("./market/product-preview").then(m => m.ProductPreview));
 const MarketComparison = dynamic(() => import("./market/market-comparison").then(m => m.MarketComparison));
 const GiftAssistant = dynamic(() => import("./gift/assistant"));
+const ExchangePanel = dynamic(() => import("./rooms/exchange").then(m => m.ExchangePanel));
 
 const locales = { ru: "ru-RU", kk: "kk-KZ", en: "en-GB" };
 const dateLabel = (date: string, locale: ProductLocale) => new Intl.DateTimeFormat(locales[locale], { day: "numeric", month: "long", timeZone: "Asia/Oral" }).format(new Date(date));
@@ -421,6 +422,7 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
             : copy.emptyHint}</p>
           <button type="button" className="primary" disabled={busy} onClick={() => openLetter(recipient)}>{copy.openLetter}</button>
         </section>}
+        {room?.drawn && recipient && <ExchangePanel key={room.id + ":" + roster.me.id} room={room} me={roster.me} members={roster.members} />}
         {room?.drawing && !room.drawn && !room.host && <p className="room-wait" role="status">{copy.beforeDraw}</p>}
         <section className="masthead">
           <div>
