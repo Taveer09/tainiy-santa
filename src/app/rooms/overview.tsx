@@ -1,5 +1,7 @@
 "use client";
 
+import { describeRequestError } from "../../product/request-copy";
+
 import { useState } from "react";
 import { api } from "../request";
 import { useProductLocale } from "../locale";
@@ -38,7 +40,7 @@ export function RoomsOverview() {
     try {
       setRooms(await api<Room[]>("rooms-overview"));
     } catch (cause) {
-      setError((cause as Error).message);
+      setError(describeRequestError(cause, locale));
     }
   }
 

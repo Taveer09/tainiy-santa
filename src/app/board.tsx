@@ -1,5 +1,7 @@
 "use client";
 
+import { describeRequestError } from "../product/request-copy";
+
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { flushSync } from "react-dom";
@@ -52,7 +54,7 @@ function Composer({ label, action, send }: { label: string; action: string; send
       key.current = null;
       setBody("");
     } catch (cause) {
-      setError((cause as Error).message);
+      setError(describeRequestError(cause, locale));
     } finally { setBusy(false); }
   }}>
     <label>{label}<textarea required maxLength={500} value={body} disabled={busy} onChange={event => {
@@ -92,7 +94,7 @@ function WishlistEditor({ initial, onSave, onDirty, persist, preview }: { initia
       setStatus(copy.saved);
       setSeals(count => count + 1);
     } catch (cause) {
-      setStatus((cause as Error).message);
+      setStatus(describeRequestError(cause, locale));
       setFailed(true);
     } finally { setBusy(false); }
   }}>
@@ -262,14 +264,14 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
         setPendingDevice("");
         if (roomId && cause instanceof RequestError && [401, 403, 410].includes(cause.status)) setRoster(null);
         if (cause instanceof RequestError && cause.status === 401) setGuest(true);
-        else setError((cause as Error).message);
+        else setError(describeRequestError(cause, locale));
       } finally {
         if (!cancelled) setInitial(false);
       }
     }
     void read();
     return () => { cancelled = true; window.clearTimeout(retry); };
-  }, [request, refresh, roomId]);
+  }, [request, refresh, roomId, locale]);
 
   const load = useCallback(async (task: () => Promise<void>) => {
     setBusy(true);
@@ -277,9 +279,9 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
     try { await task(); }
     catch (cause) {
       if (cause instanceof RequestError && (cause.status === 401 || (roomId && cause.status === 410))) setRoster(null);
-      setError((cause as Error).message);
+      setError(describeRequestError(cause, locale));
     } finally { setBusy(false); }
-  }, [roomId]);
+  }, [roomId, locale]);
 
   const navigate = useCallback(async (next: Screen) => {
     if (unsaved.current && !confirm(copy.confirmLeave)) return;

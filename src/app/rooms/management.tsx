@@ -1,5 +1,7 @@
 "use client";
 
+import { describeRequestError } from "../../product/request-copy";
+
 import { useEffect, useRef, useState } from "react";
 import type { RoomMember, RoomSummary } from "../../contracts";
 import { api } from "../request";
@@ -78,7 +80,7 @@ export function RoomManagement({ room, onChange, onMembers, onClose }: {
       setCopied("");
       codeDialog.current?.close();
     } catch (cause) {
-      setCodeError((cause as Error).message);
+      setCodeError(describeRequestError(cause, locale));
     } finally {
       setCodeBusy(false);
     }
@@ -97,7 +99,7 @@ export function RoomManagement({ room, onChange, onMembers, onClose }: {
   useEffect(() => {
     let stopped = false;
     const quiet = () => { if (!stopped && document.visibilityState === "visible") void reload().catch(() => undefined); };
-    void reload().catch(cause => { if (!stopped) setError((cause as Error).message); });
+    void reload().catch(cause => { if (!stopped) setError(describeRequestError(cause, locale)); });
     if (drawn) return () => { stopped = true; };
     const timer = window.setInterval(quiet, pollEvery);
     document.addEventListener("visibilitychange", quiet);
@@ -127,7 +129,7 @@ export function RoomManagement({ room, onChange, onMembers, onClose }: {
         onChange();
         await reload();
       }
-    } catch (cause) { setError((cause as Error).message); }
+    } catch (cause) { setError(describeRequestError(cause, locale)); }
     finally { setBusy(false); }
   }
 
@@ -222,7 +224,7 @@ export function RoomManagement({ room, onChange, onMembers, onClose }: {
     }}>{t.chooseCode}</button>}
 
     <details className="room-management composer" onToggle={event => {
-      if (event.currentTarget.open) void reload().catch(cause => setError((cause as Error).message));
+      if (event.currentTarget.open) void reload().catch(cause => setError(describeRequestError(cause, locale)));
     }}>
       <summary>{t.management}</summary>
       {manager && <>

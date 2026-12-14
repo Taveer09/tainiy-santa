@@ -1,5 +1,7 @@
 "use client";
 
+import { describeRequestError } from "../../product/request-copy";
+
 import { useEffect, useState } from "react";
 import { api } from "../request";
 import { Garland } from "../scene";
@@ -54,7 +56,7 @@ export function RoomLobby({ initialCode, initialCreate }: { initialCode: string;
         } catch { /* the organizer can still issue a recovery link in settings */ }
         location.assign(`/rooms/${result.room}`);
       } catch (cause) {
-        setError((cause as Error).message);
+        setError(describeRequestError(cause, locale));
         setBusy(false);
       }
     }}>
