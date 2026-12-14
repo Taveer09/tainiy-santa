@@ -11,8 +11,10 @@ import { DASHBOARD_COPY } from "../product/dashboard-copy";
 import { RECENT_ROOM_KEY, type ProgressExchange, type RoomAction } from "../product/room-dashboard";
 import { RoomDashboard, RoomHomeControls } from "./rooms/room-dashboard";
 import dashboardStyles from "./rooms/room-dashboard.module.css";
+import "./rooms/postal-writing.css";
 import { api, RequestError } from "./request";
 import { boardCopy } from "../product/board-copy";
+import { POSTAL_WRITING_COPY } from "../product/postal-writing-copy";
 import { ROOM_COPY } from "../product/room-copy";
 import { ProductLanguage, useProductLocale } from "./locale";
 import type { ProductLocale } from "../product/locale";
@@ -88,6 +90,17 @@ function Composer({ label, action, send }: { label: string; action: string; send
   </form>;
 }
 
+function PostalWritingMotif() {
+  return <svg className="postal-writing-motif" width="112" height="80" viewBox="0 0 56 40" aria-hidden="true" focusable="false" shapeRendering="crispEdges">
+    <path fill="#e5c68c" d="M3 13h33v23H3z" />
+    <path fill="#f9ebbf" d="M4 13h31L20 27z" />
+    <path fill="none" stroke="currentColor" strokeWidth="2" d="M3 13h33v23H3zM3 14l16 13h2l15-13M4 35l10-10m12 0 9 10M42 25h11m-8 5h8m-11 5h11" />
+    <path fill="#972b26" d="M17 23h6v2h2v6h-2v2h-6v-2h-2v-6h2z" />
+    <path fill="#fff0cf" d="M19 25h2v2h2v2h-2v2h-2v-2h-2v-2h2z" />
+    <path fill="#b8883d" d="M34 3h2v3h3v2h-3v3h-2V8h-3V6h3zm11 7h2v2h2v2h-2v2h-2v-2h-2v-2h2z" />
+  </svg>;
+}
+
 function WishlistEditor({ initial, onSave, onDirty, persist, preview }: { initial: Wishlist; onSave: (value: Wishlist) => void; onDirty: (dirty: boolean) => void; persist: (value: Wishlist) => Promise<Wishlist>; preview?: typeof api }) {
   const { locale } = useProductLocale();
   const copy = boardCopy(locale);
@@ -97,7 +110,10 @@ function WishlistEditor({ initial, onSave, onDirty, persist, preview }: { initia
   const [failed, setFailed] = useState(false);
   const [seals, setSeals] = useState(0);
   const [busy, setBusy] = useState(false);
+  const focusNewIdea = useRef<string | null>(null);
+  const stationery = POSTAL_WRITING_COPY[locale];
   const dirty = draft !== saved;
+  const sealed = seals > 0 && !dirty && !failed;
   useEffect(() => { onDirty(dirty); }, [dirty, onDirty]);
   useEffect(() => () => onDirty(false), [onDirty]);
   return <form onSubmit={async event => {
@@ -118,44 +134,61 @@ function WishlistEditor({ initial, onSave, onDirty, persist, preview }: { initia
     } finally { setBusy(false); }
   }}>
     <fieldset disabled={busy}>
-      <div className="sheet editor">
-        {seals > 0 && !dirty && <span className="stamp" key={seals} aria-hidden="true"><Sprite name="star" /></span>}
-        {!draft.items.length && <p className="blank">{copy.emptyEditor}</p>}
-        {draft.items.map((item, index) => <div className="idea" key={item.id}>
-          <div className="row"><strong>{copy.idea} {index + 1}</strong><button type="button" className="quiet" onClick={() => {
-            setDraft({ ...draft, items: draft.items.filter(other => other.id !== item.id) });
-          }}>{copy.remove}</button></div>
-          {([
-            ["title", copy.title, 120],
-            ["url", copy.url, 2048],
-            ["note", copy.note, 300],
-          ] as const).map(([field, label, limit]) => <label key={field}>{label}
-            <input type={field === "url" ? "url" : "text"} required={field === "title"} maxLength={limit} value={item[field] ?? ""} onChange={event => {
-              const value = event.target.value;
-              setDraft({ ...draft, items: draft.items.map(other => other.id === item.id ? { ...other, [field]: value } : other) });
-            }} />
-          </label>)}
-          {preview && <ProductPreview url={item.url ?? ""} request={preview} locale={locale} canApply={!item.title.trim()} onApply={product => {
-            if (!product.title) return;
-            setDraft(current => ({
-              ...current,
-              items: current.items.map(candidate =>
-                candidate.id === item.id && candidate.url === item.url && !candidate.title.trim()
-                  ? { ...candidate, title: product.title!.slice(0, 120) }
-                  : candidate),
-            }));
-          }} />}
-        </div>)}
-        <div className="row add">
-          <button type="button" disabled={draft.items.length >= 12} onClick={() => {
-            setDraft({ ...draft, items: [...draft.items, { id: crypto.randomUUID(), title: "" }] });
-          }}>{copy.addIdea}</button>
-          <span className="count" aria-hidden="true">{draft.items.length}/12</span>
+      <div className="sheet editor postal-writing-paper">
+        {sealed && <span className="stamp" key={seals} aria-hidden="true"><Sprite name="star" /></span>}
+        <div className="postal-writing-ideas">
+          <h2 className="postal-writing-rule">{stationery.letter}</h2>
+          {!draft.items.length && <div className="postal-writing-empty">
+            <PostalWritingMotif />
+            <p className="blank">{copy.emptyEditor}</p>
+          </div>}
+          {draft.items.map((item, index) => <div className="idea" key={item.id}>
+            <div className="row"><strong>{copy.idea} {index + 1}</strong><button type="button" className="quiet" onClick={() => {
+              setDraft({ ...draft, items: draft.items.filter(other => other.id !== item.id) });
+            }}>{copy.remove}</button></div>
+            {([
+              ["title", copy.title, 120],
+              ["url", copy.url, 2048],
+              ["note", copy.note, 300],
+            ] as const).map(([field, label, limit]) => <label key={field}>{label}
+              <input ref={field === "title" ? node => {
+                if (node && focusNewIdea.current === item.id) {
+                  focusNewIdea.current = null;
+                  node.focus();
+                }
+              } : undefined} type={field === "url" ? "url" : "text"} required={field === "title"} maxLength={limit}
+                value={item[field] ?? ""} onChange={event => {
+                const value = event.target.value;
+                setDraft({ ...draft, items: draft.items.map(other => other.id === item.id ? { ...other, [field]: value } : other) });
+              }} />
+            </label>)}
+            {preview && <ProductPreview url={item.url ?? ""} request={preview} locale={locale} canApply={!item.title.trim()} onApply={product => {
+              if (!product.title) return;
+              setDraft(current => ({
+                ...current,
+                items: current.items.map(candidate =>
+                  candidate.id === item.id && candidate.url === item.url && !candidate.title.trim()
+                    ? { ...candidate, title: product.title!.slice(0, 120) }
+                    : candidate),
+              }));
+            }} />}
+          </div>)}
+          <div className="row add">
+            <button type="button" disabled={draft.items.length >= 12} onClick={() => {
+              const id = crypto.randomUUID();
+              focusNewIdea.current = id;
+              setDraft({ ...draft, items: [...draft.items, { id, title: "" }] });
+            }}>{copy.addIdea}</button>
+            <span className="count" aria-hidden="true">{draft.items.length}/12</span>
+          </div>
         </div>
-        <label>{copy.avoid}<textarea maxLength={500} value={draft.avoid} onChange={event => setDraft({ ...draft, avoid: event.target.value })} /></label>
-        <label className="check"><input type="checkbox" checked={draft.surprise} onChange={event => setDraft({ ...draft, surprise: event.target.checked })} /> {copy.surprise}</label>
+        <div className="postal-writing-notes">
+          <h2 className="postal-writing-rule">{stationery.notes}</h2>
+          <label>{copy.avoid}<textarea maxLength={500} value={draft.avoid} onChange={event => setDraft({ ...draft, avoid: event.target.value })} /></label>
+          <label className="check"><input type="checkbox" checked={draft.surprise} onChange={event => setDraft({ ...draft, surprise: event.target.checked })} /> {copy.surprise}</label>
+        </div>
       </div>
-      <div className="save">
+      <div className="save postal-writing-dispatch" data-stage={failed ? "error" : dirty ? "unsaved" : sealed ? "saved" : undefined}>
         <button className="primary">{busy ? copy.saving : copy.save}</button>
         <p role="status" data-kind={failed ? "err" : dirty ? "wait" : "ok"}>{failed ? status : dirty ? copy.unsaved : status}</p>
       </div>
@@ -205,6 +238,7 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
   const { locale } = useProductLocale();
   const copy = boardCopy(locale);
   const guide = DASHBOARD_COPY[locale];
+  const stationery = POSTAL_WRITING_COPY[locale];
   const request = useCallback<typeof api>((path, method, body, key) =>
     api(roomId ? `rooms/${roomId}/${path}` : path, method, body, key), [roomId]);
   const [roster, setRoster] = useState<Roster | null>(null);
@@ -507,12 +541,17 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
         </div>}
         {room ? <div className={dashboardStyles.letters} data-sorting-desk={splitDesk || undefined}>{letterBoard}</div> : letterBoard}
       </>}
-      {screen === "class" && profile && style && <section className="detail reading">
+      {screen === "class" && profile && style && <section className="detail reading postal-writing postal-writing--letter">
         <button className="quiet back" onClick={() => morph(() => setProfile(null))}>{copy.backEnvelopes}</button>
-        <article className="sheet letter" data-tone={style.tone}>
-          <span className="postmark" aria-hidden="true"><Sprite name={style.emblem} /></span>
-          <h1 id="room-letter-title" tabIndex={-1} className={dashboardStyles.jump}>{profile.name}</h1>
-          <p className="meta">{profile.updated ? copy.updated + " " + dateLabel(profile.updated, locale) : copy.emptyWishlist}</p>
+        <article className="sheet letter postal-writing-paper" data-tone={style.tone}>
+          <header className="postal-reading-head">
+            <div>
+              <p className="postal-writing-rule">{stationery.letter}</p>
+              <h1 id="room-letter-title" tabIndex={-1} className={dashboardStyles.jump}>{profile.name}</h1>
+              <p className="meta">{profile.updated ? copy.updated + " " + dateLabel(profile.updated, locale) : copy.emptyWishlist}</p>
+            </div>
+            <span className="postmark" aria-hidden="true"><Sprite name={style.emblem} /></span>
+          </header>
           {profile.items.length > 0 && <ul className="wishes">{profile.items.map(item => <li key={item.id}>
             <Sprite name="star" className="tick" />
             <strong>{item.title}</strong>
@@ -534,7 +573,7 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
           <p className="hint">{copy.anonHint}</p>
         </div>
       </section>}
-      {screen === "wishlist" && wishlist && <section className="detail">
+      {screen === "wishlist" && wishlist && <section className="detail postal-writing">
         <h1 id="my-wishlist-title" tabIndex={-1} className={dashboardStyles.jump}>{copy.myWishlist}</h1>
         <WishlistEditor initial={wishlist} preview={room ? request : undefined} onDirty={markUnsaved} persist={draft => request<Wishlist>("me/wishlist", "PUT", draft)} onSave={saved => {
           setWishlist(saved);
@@ -543,7 +582,7 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
           });
         }} />
       </section>}
-      {screen === "mail" && <section className="detail">
+      {screen === "mail" && <section className="detail postal-writing postal-writing--mail">
         {!conversation ? <>
           <div className="row head"><h1>{copy.mail}</h1><button className="quiet" disabled={busy} onClick={() => navigate("mail")}>{copy.refresh}</button></div>
           {room && <aside className="composer">
@@ -553,7 +592,14 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
               onClick={() => navigate("class", "room-exchange")}>{guide.goToExchange}</button>}
           </aside>}
           <PushSettings request={request} />
-          {!threads.length && <p className="blank">{copy.emptyMail}</p>}
+          {!threads.length && <div className="postal-mail-empty">
+            <PostalWritingMotif />
+            <div>
+              <h2>{stationery.mail}</h2>
+              <p>{copy.emptyMail}</p>
+              <button type="button" disabled={busy} onClick={() => navigate("class", "room-envelope-heading")}>{stationery.chooseEnvelope}</button>
+            </div>
+          </div>}
           {threads.length > 0 && <div className="threads">{threads.map(thread => <button className="thread" key={thread.id} disabled={busy} data-dir={thread.incoming ? "in" : "out"} onClick={() =>
             load(async () => setConversation(await request("threads/" + thread.id)))
           }><span className="dir" aria-hidden="true">{thread.incoming ? "←" : "→"}</span><strong>{thread.name}</strong><small>{thread.incoming ? copy.inbox : copy.sent}</small></button>)}</div>}
