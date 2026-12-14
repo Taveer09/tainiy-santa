@@ -1,0 +1,29 @@
+/* Only the lobby: the room board and gift editor share the base form styles. */
+.santa-lobby h2 {
+  margin: 0 0 .8rem;
+  color: var(--ink);
+  font: 600 2rem/1.08 var(--display);
+  font-variation-settings: "ELSH" 2, "ELGR" 1;
+  overflow-wrap: anywhere;
+}
+.santa-lobby h2:focus { outline: none; }
+.santa-lobby .room-fields > label { min-width: 0; }
+.santa-lobby .room-management { margin-block: 0 .65rem; }
+.santa-lobby .room-management summary { min-height: 44px; padding-block: .65rem; }
+.santa-lobby .room-management select { min-width: 0; font-size: 1rem; }
+.santa-lobby input[aria-invalid="true"] { border-color: var(--error); }
+.santa-lobby .choice strong small { color: var(--green); }
+.santa-lobby .santa-missing-date { color: var(--amber); }
+.santa-navigation {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+.santa-navigation .primary { margin-inline-start: auto; }
+.santa-lobby .room-actions a { text-wrap: balance; }
+@media (max-width: 520px) {
+  .santa-navigation .primary { flex: 1 1 9rem; }
+  .santa-navigation .santa-back { padding-inline: .25rem; }
+}

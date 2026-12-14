@@ -44,8 +44,10 @@ export async function giftBrowser(origin, browser) {
   try {
     await host.goto(origin+"/rooms?mode=create");
     await host.getByLabel("Название комнаты").fill("Зимняя встреча");
-    await host.getByLabel("Бюджет").fill("5 000 ₸");
     await host.getByLabel("Твоё имя").fill("Женя");
+    await button(host,"Продолжить").click();
+    await host.getByLabel("Бюджет").fill("5 000 ₸");
+    await button(host,"Продолжить без даты").click();
     await host.getByRole("radio",{name:/^На сайте/}).check();
     await button(host,"Создать комнату").click();
     const link=host.getByLabel("Ссылка для группы");

@@ -58,7 +58,9 @@ export async function productBrowser(base, browser, { checkRoom = false, capture
       await host.goto(origin + "/rooms?mode=create");
       await host.getByLabel("Название комнаты").fill("Свежий снег");
       await host.getByLabel("Твоё имя").fill("Женя");
+      await host.getByRole("button", { name: "Продолжить", exact: true }).click();
       await host.getByLabel("Дата обмена").fill("2027-12-25");
+      await host.getByRole("button", { name: "Продолжить", exact: true }).click();
       await host.getByRole("button", { name: "Создать комнату", exact: true }).click();
       const link = host.getByRole("textbox", { name: "Ссылка для группы", exact: true });
       await expect(link).toHaveValue(/\/rooms\?code=[A-Z0-9]{5}$/, { timeout: 15_000 });
