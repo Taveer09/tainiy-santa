@@ -18,6 +18,7 @@ import { useHorrorPreviewPermission } from "./vinyl";
 
 const ProductPreview = dynamic(() => import("./market/product-preview").then(m => m.ProductPreview));
 const MarketComparison = dynamic(() => import("./market/market-comparison").then(m => m.MarketComparison));
+const GiftAssistant = dynamic(() => import("./gift/assistant"));
 
 const locales = { ru: "ru-RU", kk: "kk-KZ", en: "en-GB" };
 const dateLabel = (date: string, locale: ProductLocale) => new Intl.DateTimeFormat(locales[locale], { day: "numeric", month: "long", timeZone: "Asia/Oral" }).format(new Date(date));
@@ -446,7 +447,10 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
           {profile.surprise && <p className="rubber">{copy.surprisePeriod}</p>}
           {profile.avoid && <div className="avoid"><strong>{copy.avoid}</strong><p>{profile.avoid}</p></div>}
         </article>
-        {room?.recipient?.id === profile.id && <MarketComparison request={request} locale={locale} />}
+        {room?.recipient?.id === profile.id && <>
+          <GiftAssistant key={room.id + ":" + profile.id} roomId={room.id} locale={locale} />
+          <MarketComparison request={request} locale={locale} />
+        </>}
         <div className="ask">
           <Composer key={profile.id} label={copy.anonQuestion} action={copy.sendQuestion} send={async (body, key) => {
             await request("threads", "POST", { recipientId: profile.id, body }, key);
