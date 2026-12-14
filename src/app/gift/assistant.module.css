@@ -1,0 +1,26 @@
+.panel { display: grid; gap: .9rem; margin: 1.4rem 0; overflow-wrap: anywhere; }
+.panel > * { min-width: 0; }
+.panel h2, .panel h3, .panel p { margin: 0; }
+.panel h2 { font: 600 1.7rem/1.1 var(--display); color: var(--amber); }
+.panel h3 { font-size: 1rem; color: var(--amber); }
+.panel ul { margin: 0; padding: 0; list-style: none; }
+.row, .amount { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; justify-content: space-between; }
+.row > * { min-width: 0; }
+.amount { align-items: flex-end; }
+.amount label { flex: 1 1 7rem; min-width: 0; }
+.amount select { display: block; width: 100%; margin-top: .4rem; padding: .45rem; min-height: 44px; font: inherit; font-size: 1rem; border: 1px solid var(--rule-hi); border-radius: 4px; color: var(--ink); background: var(--field); }
+.panel .entry { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .6rem; padding: .45rem 0; border-top: 1px solid var(--rule); }
+.entry > div { flex: 1 1 10rem; min-width: 0; }
+.entry small { display: block; color: var(--dim); }
+.entry button { color: var(--cyan); }
+.refine { display: grid; align-items: end; grid-template-columns: minmax(0,1fr) auto; gap: .6rem; }
+.panel .history { display: grid; gap: .5rem; max-height: 11rem; overflow-y: auto; }
+.panel .history div { border-inline-start: 2px solid var(--rule-hi); padding-inline-start: .6rem; }
+.panel .history strong { display: block; color: var(--ink); }
+.bundle { padding: .65rem; border-inline-start: 2px solid var(--green); }
+.panel .shipping { color: var(--amber); font-size: .82rem; }
+@media (max-width: 470px) {
+  .panel { padding: .85rem; }
+  .refine { grid-template-columns: minmax(0,1fr); }
+  .panel .entry button { text-align: start; }
+}
