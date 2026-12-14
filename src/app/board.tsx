@@ -4,7 +4,7 @@ import { describeRequestError } from "../product/request-copy";
 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
-import { flushSync } from "react-dom";
+import { postalFlight, postalTransition, signalPostalCue } from "./postal-motion";
 import type { Classmate, Message, RoomSummary, Thread, Wishlist } from "../contracts";
 import type { ExchangeView } from "../exchange-contracts";
 import { DASHBOARD_COPY } from "../product/dashboard-copy";
@@ -23,7 +23,7 @@ import { PendingRecovery, PersonalRecovery } from "./rooms/recovery";
 import { InstalledInvitation, PushSettings } from "./push-settings";
 import { RoomsOverview } from "./rooms/overview";
 import { RoomManagement } from "./rooms/management";
-import { AsciiTree, Cipher, Entrance, Garland, Sprite, look, motionOn, useExchange } from "./scene";
+import { AsciiTree, Cipher, Entrance, Garland, Sprite, look, useExchange } from "./scene";
 import { useHorrorPreviewPermission } from "./vinyl";
 
 const ProductPreview = dynamic(() => import("./market/product-preview").then(m => m.ProductPreview));
@@ -51,14 +51,6 @@ function forgetRecent(room: string) {
   } catch { /* Storage is optional. */ }
 }
 
-/* The opened envelope grows into the letter and shrinks back. Skipped when effects are off or unsupported. */
-function morph(update: () => void) {
-  if (!document.startViewTransition || !motionOn()) return update();
-  const transition = document.startViewTransition(() => flushSync(update));
-  transition.ready.catch(() => undefined);
-  transition.finished.catch(() => undefined);
-}
-
 function Composer({ label, action, send }: { label: string; action: string; send: (body: string, key: string) => Promise<void> }) {
   const { locale } = useProductLocale();
   const copy = boardCopy(locale);
@@ -68,10 +60,13 @@ function Composer({ label, action, send }: { label: string; action: string; send
   const key = useRef<string | null>(null);
   return <form className="composer" onSubmit={async event => {
     event.preventDefault();
+    const origin = event.currentTarget.querySelector("button")?.getBoundingClientRect();
     setBusy(true);
     setError("");
     try {
       await send(body, key.current ??= crypto.randomUUID());
+      signalPostalCue("send");
+      if (origin) postalFlight(origin);
       key.current = null;
       setBody("");
     } catch (cause) {
@@ -128,6 +123,7 @@ function WishlistEditor({ initial, onSave, onDirty, persist, preview }: { initia
       onSave(stored);
       setStatus(copy.saved);
       setSeals(count => count + 1);
+      signalPostalCue("seal");
     } catch (cause) {
       setStatus(describeRequestError(cause, locale));
       setFailed(true);
@@ -207,12 +203,15 @@ function Envelopes({ roster, busy, opening, named, target, open }: { roster: Ros
   const [intro] = useState(() => !hung);
   useEffect(() => { hung = true; }, []);
   const now = Date.now();
+  const seen = useRef(new Set(roster.members.map(member => member.id)));
+  useEffect(() => { roster.members.forEach(member => seen.current.add(member.id)); }, [roster.members]);
   return <div className={intro ? "envelopes intro" : "envelopes"}>{roster.members.map((member, index) => {
     const { tone, emblem, tilt } = look(member.id);
     const age = member.updated ? now - Date.parse(member.updated) : Infinity;
     const recent = age >= 0 && age < recentWishlistWindow;
     return <button className="envelope" key={member.id} disabled={busy} data-tone={tone} data-state={member.updated ? "sealed" : "empty"}
-      data-opening={opening === member.id || undefined} data-recent={recent || undefined} onClick={() => open(member)}
+      data-opening={opening === member.id || undefined} data-recent={recent || undefined}
+      data-postal-new={!seen.current.has(member.id) || undefined} onClick={() => open(member)}
       style={{ "--tilt": tilt + "deg", "--delay": delays[Math.min(index, delays.length - 1)] + "ms" } as CSSProperties}>
       <span className="cord" aria-hidden="true">
         <svg viewBox="0 0 100 24" preserveAspectRatio="none"><path d="M0 2Q50 30 100 2" /></svg>
@@ -222,6 +221,7 @@ function Envelopes({ roster, busy, opening, named, target, open }: { roster: Ros
         <span className="pin" aria-hidden="true" />
         <span className="env" style={named === member.id ? { viewTransitionName: "letter" } : undefined}>
           <span className="flap" aria-hidden="true" />
+          <span className="postal-paper-edge" aria-hidden="true" />
           {member.updated && <span className="seal" aria-hidden="true"><Sprite name={emblem} /></span>}
           <strong>{member.name}</strong>
           {member.id === roster.me.id && <span className="you"><span className="sr"> · </span>{copy.youLower}</span>}
@@ -286,6 +286,22 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
   useExchange(!roster ? null : inRoom
     ? exchangeDate ? { at: new Date(exchangeDate + "T00:00:00").getTime(), label: copy.countdown, spoken: copy.countdownSpoken } : null
     : { at: Date.parse("2026-12-25T00:00:00+05:00"), label: copy.countdown, spoken: copy.classCountdown });
+
+  const privateAssignment = roster?.room?.drawn && roster.room.recipient
+    ? roster.room.id + ":" + roster.me.id : null;
+  const [sortedLetter, setSortedLetter] = useState<string | null>(null);
+  const celebrated = useRef<string | null>(null);
+  useEffect(() => {
+    if (!privateAssignment || celebrated.current === privateAssignment) return;
+    celebrated.current = privateAssignment;
+    const marker = "santa:sorted:" + privateAssignment;
+    try {
+      if (sessionStorage.getItem(marker)) return;
+      sessionStorage.setItem(marker, "1");
+    } catch { /* storage optional */ }
+    setSortedLetter(privateAssignment);
+    signalPostalCue("bell");
+  }, [privateAssignment]);
 
   const roomTitle = roster?.room?.title;
   useEffect(() => {
@@ -369,16 +385,18 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
     await load(async () => {
       if (next === "wishlist") setWishlist(await request<Wishlist>("me/wishlist"));
       if (next === "mail") setThreads(await request<Thread[]>("threads"));
-      setScreen(next);
-      setProfile(null);
-      setConversation(null);
-      if (nextFocus) setFocusId(nextFocus);
+      postalTransition(() => {
+        setScreen(next);
+        setProfile(null);
+        setConversation(null);
+        if (nextFocus) setFocusId(nextFocus);
+      }, "counter");
     });
   }, [load, request, copy.confirmLeave]);
 
   /* Mail and the room follow along by themselves while the tab is open; the refresh buttons stay as a fallback. */
-  const live = useRef({ screen, thread: conversation?.thread.id, busy });
-  useEffect(() => { live.current = { screen, thread: conversation?.thread.id, busy }; });
+  const live = useRef({ screen, thread: conversation?.thread.id, last: conversation?.messages.at(-1)?.id, busy });
+  useEffect(() => { live.current = { screen, thread: conversation?.thread.id, last: conversation?.messages.at(-1)?.id, busy }; });
   const signedIn = roster !== null;
   useEffect(() => {
     if (!signedIn) return;
@@ -389,7 +407,14 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
         if (screen === "class") setRefresh(value => value + 1);
         else if (screen === "mail" && thread) {
           const next = await request<{ thread: Thread; messages: Message[] }>("threads/" + thread);
-          if (live.current.thread === thread) setConversation(next);
+          if (live.current.thread === thread) {
+            const last = next.messages.at(-1);
+            if (last && !last.mine && last.id !== live.current.last) {
+              live.current.last = last.id;
+              signalPostalCue("receive");
+            }
+            setConversation(next);
+          }
         } else if (screen === "mail") {
           const next = await request<Thread[]>("threads");
           if (live.current.screen === "mail" && !live.current.thread) setThreads(next);
@@ -447,10 +472,11 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
     void load(async () => {
       try {
         const letter = await request<Wishlist & Classmate>("class/" + member.id);
-        morph(() => {
+        signalPostalCue("open");
+        postalTransition(() => {
           setProfile(letter);
           if (moveFocus) setFocusId("room-letter-title");
-        });
+        }, "letter");
       } finally { setOpening(null); }
     });
   };
@@ -498,7 +524,7 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
         location.replace(room ? "/rooms" : "/join");
       })}>{copy.logout} · {roster.me.name}</button>
     </div></header>
-    <main className={room ? "shell " + dashboardStyles.room : "shell"}>
+    <main className={room ? "shell " + dashboardStyles.room : "shell"} data-postal-board="">
       <nav aria-label={copy.sections} className="tabs" style={{ flexWrap: "wrap" }}>
         {([["class", room ? copy.room : copy.class], ["wishlist", copy.myWishlist], ["mail", copy.mail]] as const).map(([id, label]) =>
           <button key={id} aria-current={screen === id ? "page" : undefined} disabled={busy} onClick={() => navigate(id)}><span aria-hidden="true">~/</span>{label}</button>
@@ -529,7 +555,8 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
       }} /></div>}
       {room && <PersonalRecovery key={room.id + ":" + roster.me.id} roomId={room.id} locale={locale} host={room.host} />}
       {screen === "class" && !profile && <>
-        {recipient && <section className="sheet recipient" aria-label={copy.recipient}>
+        {recipient && <section className="sheet recipient" aria-label={copy.recipient} data-postal-draw={sortedLetter === privateAssignment && privateAssignment !== null || undefined}>
+          <span aria-hidden="true" className="postal-sorting"><i/><i/><i/></span>
           <p className="recipient-name">{copy.youGive} <strong>{recipient.name}</strong></p>
           <p className="meta">{recipient.updated
             ? copy.recipientHint.replace("{name}", () => recipient.name)
@@ -541,8 +568,8 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
         </div>}
         {room ? <div className={dashboardStyles.letters} data-sorting-desk={splitDesk || undefined}>{letterBoard}</div> : letterBoard}
       </>}
-      {screen === "class" && profile && style && <section className="detail reading postal-writing postal-writing--letter">
-        <button className="quiet back" onClick={() => morph(() => setProfile(null))}>{copy.backEnvelopes}</button>
+      {screen === "class" && profile && style && <section className="detail reading postal-writing postal-writing--letter" data-postal-reading="">
+        <button className="quiet back" onClick={() => { signalPostalCue("paper"); postalTransition(() => setProfile(null), "letter"); }}>{copy.backEnvelopes}</button>
         <article className="sheet letter postal-writing-paper" data-tone={style.tone}>
           <header className="postal-reading-head">
             <div>

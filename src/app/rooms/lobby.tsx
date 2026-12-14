@@ -8,6 +8,7 @@ import { ROOM_COPY } from "../../product/room-copy";
 import { ProductLanguage, useProductLocale } from "../locale";
 import { api, RequestError } from "../request";
 import { Garland } from "../scene";
+import { signalPostalCue } from "../postal-motion";
 import { LOBBY_COPY } from "./lobby-copy";
 import { roomCode } from "./lobby-input";
 import "./lobby.css";
@@ -67,6 +68,7 @@ export function RoomLobby({ initialCode, initialCreate, invalidInvite }: {
     if (busy || (step === next && creating === create)) return;
     clearError();
     focusStep.current = true;
+    signalPostalCue("paper");
     setCreate(creating);
     setStep(next);
   }
@@ -150,11 +152,11 @@ export function RoomLobby({ initialCode, initialCreate, invalidInvite }: {
     </div>
     <Garland />
     <div className="dispatch-layout">
-    <form ref={form} className={`room-form composer ${create ? "santa-setup" : "santa-join"}`} method="post"
+    <form ref={form} data-postal-step={create ? step : "join"} className={`room-form composer ${create ? "santa-setup" : "santa-join"}`} method="post"
       noValidate onSubmit={submit} onChange={clearError} aria-busy={!ready || busy}>
       <fieldset disabled={!ready || busy}>
         <legend className="sr">{create ? t.newLegend : t.joinLegend}</legend>
-        <div className="dispatch-ribbon" aria-hidden="true"><span>{create ? copy.formTab : copy.joinTicket}</span><i /></div>
+        <div className="dispatch-ribbon" key={create ? step : "join"} aria-hidden="true"><span>{create ? copy.formTab : copy.joinTicket}</span><i /></div>
         {create && <ol className="santa-steps" aria-label={t.newLegend}>
           {copy.steps.map((label, i) => <li key={i} aria-current={step === i ? "step" : undefined} data-done={i < step || undefined}>
             <span aria-hidden="true">0{i + 1}</span><strong>{label}</strong>

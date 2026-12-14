@@ -1,0 +1,110 @@
+/* Short optical motion on existing paper, not a new renderer or a staged API operation. */
+@view-transition { navigation: auto; }
+::view-transition { pointer-events: none; }
+html[data-postal-pages]::view-transition-old(root) { animation: post-desk-away 155ms ease-out both; }
+html[data-postal-pages]::view-transition-new(root) { animation: post-desk-arrive 230ms var(--ease) both; }
+@keyframes post-desk-away { to { opacity: .65; transform: translateX(-10px); } }
+@keyframes post-desk-arrive { from { opacity: .72; transform: translateX(11px); } }
+html[data-postal-transition="counter"]::view-transition-old(root) { animation: post-desk-away 115ms ease-out both; }
+html[data-postal-transition="counter"]::view-transition-new(root) { animation: post-desk-arrive 205ms var(--ease) both; }
+html[data-postal-transition="letter"]::view-transition-group(letter) {
+  animation-duration: 310ms;
+  animation-timing-function: cubic-bezier(.15,.8,.24,1);
+}
+html[data-postal-transition="letter"]::view-transition-old(root),
+html[data-postal-transition="letter"]::view-transition-new(root) { animation: none; }
+.postal-paper-edge, .postal-sorting { display: none; }
+[data-postal-board] .env { position: relative; perspective: 550px; }
+[data-postal-board] .flap { transform-origin: 50% 1px; }
+[data-postal-reading] .letter { overflow-wrap: anywhere; }
+.postal-flight {
+  position: fixed; z-index: 32; left: var(--flight-x); top: var(--flight-y);
+  pointer-events: none; width: 2.6rem; height: 1.7rem; border-radius: 2px;
+  background: #f4d8a6; border: 2px solid #9b533d;
+  animation: postal-send .65s cubic-bezier(.32,.2,.68,1) both;
+}
+.postal-flight::before {
+  content: ""; position: absolute; inset: 1px 1px 40%; background: #c38a68;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+@keyframes postal-send {
+  0% { opacity: 0; transform: scaleX(1.28) scaleY(.45); }
+  21% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: translate(5.1rem,-6rem) rotate(-26deg) scale(.67); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-fx="off"]):not([data-motion="lite"]) [data-postal-board] .envelope[data-opening] .flap {
+    animation: postal-flap 360ms cubic-bezier(.14,.78,.26,1) both;
+  }
+  html:not([data-fx="off"]):not([data-motion="lite"]) [data-postal-board] .envelope[data-opening] .seal {
+    animation: postal-wax-break 250ms var(--ease) both;
+  }
+  html:not([data-fx="off"]):not([data-motion="lite"]) .envelope[data-opening] .postal-paper-edge {
+    display: block; position: absolute; z-index: -1; left: 12%; right: 12%; top: 2px; height: 1.5rem;
+    background: repeating-linear-gradient(#fff0cf 0 7px,#caaa87 7px 8px);
+    border: 1px solid #7e513a; transform-origin: bottom;
+    animation: postal-paper-edge 330ms 50ms var(--ease) both; pointer-events: none;
+  }
+  html:not([data-fx="off"]):not([data-motion="lite"]) [data-postal-reading] .postal-reading-head {
+    animation: postal-slide-letter 390ms var(--ease) both;
+  }
+  html:not([data-fx="off"]):not([data-motion="lite"]) [data-postal-new] .hang {
+    animation: postal-hang-drop 510ms var(--ease) both;
+  }
+  html:not([data-fx="off"]) [data-postal-step] .dispatch-ribbon {
+    animation: postal-print 290ms var(--ease) both;
+  }
+  html:not([data-fx="off"]):not([data-motion="lite"]) [data-postal-draw] {
+    position: relative;
+  }
+  html:not([data-fx="off"]):not([data-motion="lite"]) [data-postal-draw] .postal-sorting {
+    display: block; position: absolute; right: .65rem; top: .75rem; width: 2.7rem; height: 2rem;
+    pointer-events: none;
+  }
+  [data-postal-draw] .postal-sorting i {
+    position: absolute; inset: .33rem .05rem; background: #f5d298; border: 2px solid #945533;
+    animation: postal-sort 610ms var(--ease) both;
+  }
+  [data-postal-draw] .postal-sorting i:nth-child(2) { --tilt-sort: -12deg; animation-delay: 70ms; background: #b6dacb; }
+  [data-postal-draw] .postal-sorting i:nth-child(3) { --tilt-sort: 15deg; animation-delay: 125ms; }
+  html:not([data-fx="off"]) [data-postal-draw] .recipient-name strong {
+    animation: postal-ink 350ms var(--ease) both;
+  }
+  html:not([data-fx="off"]):not([data-motion="lite"]) [data-postal-board] .postal-writing .stamp {
+    animation: postal-stamp 430ms both;
+  }
+  @media (hover:hover) and (pointer:fine) {
+    html:not([data-fx="off"]):not([data-motion="lite"]) [data-postal-board] .envelope:enabled:hover .hang {
+      transform: translateY(-5px) rotate(calc(var(--tilt) + 1.3deg));
+    }
+  }
+}
+@keyframes postal-ink {
+  0% { opacity: .56; }
+  40% { opacity: .88; }
+  100% { opacity: 1; }
+}
+@keyframes postal-sort {
+  0% { opacity: 0; transform: translate(0,8px) rotate(-32deg); }
+  35% { opacity: .76; transform: translate(-17px,-11px) rotate(30deg); }
+  69% { opacity: .87; transform: translate(1px,1px) rotate(var(--tilt-sort, 0deg)); }
+  100% { opacity: 0; transform: translate(1px,-6px) rotate(var(--tilt-sort, 0deg)) scale(.72); }
+}
+@keyframes postal-flap {
+  0% { transform: rotateX(0); }
+  68% { transform: rotateX(149deg); }
+  100% { transform: rotateX(136deg); }
+}
+@keyframes postal-paper-edge { from { opacity: 0; transform: translateY(8px) scaleY(.4); } to { opacity: 1; transform: translateY(-15px) scaleY(1); } }
+@keyframes postal-wax-break { 0% { opacity: 1; } 100% { opacity: 0; transform: translate(10px,8px) rotate(24deg) scale(.77); } }
+@keyframes postal-slide-letter { from { opacity: .68; transform: translateY(12px); } 68% { transform: translateY(-2px); } to { opacity: 1; transform: none; } }
+@keyframes postal-hang-drop { 0% { transform: translateY(-13px) rotate(-6deg); opacity: .52; } 64% { transform: translateY(3px) rotate(2deg); opacity: 1; } 100% { transform: rotate(var(--tilt)); } }
+@keyframes postal-print { from { transform: translateX(-5px); opacity: .55; } to { transform: none; opacity: 1; } }
+@keyframes postal-stamp { 0% { opacity: 0; transform: rotate(-18deg) scale(1.55); } 47% { opacity: 1; transform: rotate(-9deg) scale(.92); } 66% { transform: rotate(-8deg) scale(1.04); } 100% { transform: rotate(-8deg); } }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root), ::view-transition-new(root), ::view-transition-group(letter) { animation: none !important; }
+  .postal-flight { display: none; }
+}
+html[data-fx="off"] :is(.postal-flight, .postal-sorting) { display: none; }
+html[data-fx="off"]::view-transition-old(root), html[data-fx="off"]::view-transition-new(root),
+html[data-fx="off"]::view-transition-group(letter) { animation: none !important; }
