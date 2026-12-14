@@ -1,0 +1,48 @@
+name: Tainiy Santa CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, 'feature/tainiy-santa-2.0']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      SITE_ORIGIN: http://127.0.0.1:3387
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint --if-present
+      - run: npm run i18n:check --if-present
+      - run: npm run test:unit --if-present
+      - run: npm run build
+      - name: Integration with isolated, synthetic databases
+        run: npm run test:integration
+      - name: Install pinned headless Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Browser scenarios and responsive checks
+        run: mkdir -p "$SANTA_SCREENSHOTS" && npm run test:e2e
+        env:
+          SANTA_SCREENSHOTS: ${{ runner.temp }}/santa-screens
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: synthetic-visual-checks
+          path: ${{ runner.temp }}/santa-screens/
+          if-no-files-found: ignore
+          retention-days: 7
