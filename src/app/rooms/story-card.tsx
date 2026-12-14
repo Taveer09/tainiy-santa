@@ -36,11 +36,19 @@ export function StoryCard({ data }: { data: StoryCardFields }) {
         wax: token("--wax", "#b3332e"), accent: token("--amber", "#f2c14e"),
       };
       const text = storyCardText(data, locale);
-      await Promise.all([
-        document.fonts?.load("700 80px " + style.display, text.brand + text.result),
-        document.fonts?.load("500 48px " + style.mono, text.group + text.to),
-        document.fonts?.load("700 134px " + style.hand, text.from + text.greeting),
-      ]);
+      let fontTimer: number | undefined;
+      try {
+        await Promise.race([
+          Promise.allSettled([
+            ["700 80px " + style.display, text.brand + text.result],
+            ["500 48px " + style.mono, text.group + text.to],
+            ["700 134px " + style.hand, text.from + text.greeting],
+          ].map(async ([spec, sample]) => { await document.fonts?.load(spec, sample); })),
+          new Promise<void>(resolve => { fontTimer = window.setTimeout(resolve, 500); }),
+        ]);
+      } finally {
+        if (fontTimer !== undefined) window.clearTimeout(fontTimer);
+      }
       const canvas = document.createElement("canvas");
       canvas.width = STORY_WIDTH;
       canvas.height = STORY_HEIGHT;

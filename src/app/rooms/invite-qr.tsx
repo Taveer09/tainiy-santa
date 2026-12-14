@@ -1,9 +1,11 @@
 "use client";
 
-import { QRCodeSVG } from "qrcode.react";
+import dynamic from "next/dynamic";
 import { useId, useRef, useState } from "react";
 import { useProductLocale } from "../locale";
 import { isGroupInviteUrl } from "../../product/invites";
+
+const QRCodeSVG = dynamic(() => import("qrcode.react").then(module => module.QRCodeSVG), { ssr: false });
 
 const COPY = {
   ru: { show: "Показать QR", hide: "Скрыть QR", badge: "QR-код приглашения в комнату", download: "Скачать QR (.svg)" },
