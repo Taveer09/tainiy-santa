@@ -143,7 +143,12 @@ async function prepareCreation(page) {
     await button(form, "Продолжить").click();
     stages++;
   }
-  await form.getByRole("radio", { name: /^На сайте/ }).check();
+  const online = form.getByRole("radio", { name: /^На сайте/ });
+  if (strict) {
+    assert.equal(stages, 3, "online room setup must expose the three guided stages");
+    await expect(online).toBeChecked();
+  }
+  await online.check();
   return { stages, form };
 }
 
@@ -204,6 +209,7 @@ async function userJourney() {
     await h.goto(origin + "/");
     const returnAtHome = h.locator(`main a[href="${new URL(roomUrl).pathname}"]`).first();
     await expect(h.locator('main a[href*="mode=create"]').first()).toBeVisible();
+    if (strict) await expect(returnAtHome).toBeVisible();
     report.flow.homeReturn = await returnAtHome.isVisible();
     if (!report.flow.homeReturn) await h.goto(origin + "/rooms");
     const returnLink = h.locator(`main a[href="${new URL(roomUrl).pathname}"]`).first();
@@ -219,6 +225,22 @@ async function userJourney() {
     await button(g, "Обновить комнату").click();
     await expect(g.getByText(/Ты даришь:/).first()).toContainText("Организатор Демо");
     await expect(g.getByRole("button", { name: "Раскрыть пары", exact: true })).toHaveCount(0);
+    const anonymous = await context(390, 844);
+    try {
+      const stranger = await anonymous.newPage();
+      await stranger.addInitScript(id => localStorage.setItem("santa:last-room", id), new URL(roomUrl).pathname.split("/").at(-1));
+      const privateResponse = stranger.waitForResponse(r => r.url() === origin + "/api" + new URL(roomUrl).pathname + "/class");
+      await stranger.goto(roomUrl);
+      assert.equal((await privateResponse).status(), 401, "anonymous room visitors must not receive a roster");
+      await expect(stranger.getByText("Войди по коду комнаты или открой личную ссылку восстановления.")).toBeVisible();
+      await expect(stranger.locator(".envelope")).toHaveCount(0);
+      await expect(stranger.getByText(/Организатор Демо|Участник Демо|Ты даришь:/)).toHaveCount(0);
+      await stranger.goto(origin + "/");
+      await expect(stranger.locator(`main a[href="${new URL(roomUrl).pathname}"]`)).toHaveCount(0);
+      report.flow.anonymousRoomView = "401; no room, participants or assignments rendered";
+    } finally {
+      await anonymous.close();
+    }
     report.flow.separateHostAndMember = true;
     report.flow.returnedToExistingRoom = true;
     await capture(g, "participant-after-draw");
