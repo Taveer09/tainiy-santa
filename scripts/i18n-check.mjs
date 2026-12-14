@@ -11,6 +11,7 @@ const groups = [
   ["src/app/market/product-preview.tsx", "copy"],
   ["src/app/rooms/exchange.tsx", "dictionary"],
   ["src/app/rooms/invite-qr.tsx", "COPY"],
+  ["src/app/rooms/lobby-copy.ts", "LOBBY_COPY"],
   ["src/app/rooms/recovery.tsx", "copy"],
   ["src/app/rooms/room-calendar.tsx", "COPY"],
   ["src/app/rooms/story-card.tsx", "COPY"],
