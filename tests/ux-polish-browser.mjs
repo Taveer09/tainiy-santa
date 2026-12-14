@@ -128,13 +128,15 @@ async function responsive() {
 
 async function prepareCreation(page) {
   const form = page.locator("main form").first();
+  const budget = form.locator('input[name="budget"]');
+  await expect(form.locator('button.primary').first()).toBeEnabled();
   await form.locator('input[name="title"]').fill("Зимняя тестовая группа");
   await form.locator('input[name="name"]').fill("Организатор Демо");
-  const budget = form.locator('input[name="budget"]');
   const wizard = !(await budget.isVisible());
   let stages = 1;
   if (wizard) {
     await button(form, "Продолжить").click();
+    await expect(budget, "creation should reach step 2 after both required names are entered").toBeVisible();
     stages++;
   }
   await budget.fill("5000 ₸");
@@ -200,6 +202,7 @@ async function userJourney() {
     await g.goto(joinUrl.href);
     const code = g.locator('input[name="code"]');
     await expect(code).toHaveValue(joinUrl.searchParams.get("code"));
+    await expect(button(g, "Войти в комнату")).toBeEnabled();
     await g.locator('input[name="name"]').fill("Участник Демо");
     await button(g, "Войти в комнату").tap();
     await expect(g.locator(".envelope")).toHaveCount(2, { timeout: 20_000 });
@@ -253,8 +256,16 @@ async function userJourney() {
 }
 
 try {
-  if (process.env.SANTA_UX_ONLY !== "flow") await responsive();
-  if (process.env.SANTA_UX_ONLY !== "responsive") await userJourney();
+  const failures = [];
+  for (const [name, check] of [["flow", userJourney], ["responsive", responsive]]) {
+    if (process.env.SANTA_UX_ONLY && process.env.SANTA_UX_ONLY !== name) continue;
+    try { await check(); }
+    catch (error) { failures.push(error); console.error(`${name}:`, error); }
+  }
+  if (failures.length) {
+    report.failures = failures.map(error => error.message);
+    throw new AggregateError(failures, "one or more independent UX checks failed");
+  }
 } finally {
   await writeFile(path.join(out, "report.json"), JSON.stringify(report, null, 2) + "\n");
   await browser.close();
