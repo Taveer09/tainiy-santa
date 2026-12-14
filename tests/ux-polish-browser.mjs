@@ -154,6 +154,44 @@ async function prepareCreation(page) {
   return { stages, form };
 }
 
+async function postalDesk() {
+  const c = await context(320, 740);
+  try {
+    const page = await c.newPage();
+    await visit(page, "/rooms?mode=create");
+    const form = page.locator("form.room-form");
+    const route = page.locator(".dispatch-route");
+    await expect(route.locator('[aria-current="step"]')).toContainText("Группа");
+    await button(form, "Продолжить").click();
+    await expect(form.locator('[name="title"]')).toBeFocused();
+    await form.locator('[name="title"]').fill("Учебная почта");
+    await form.locator('[name="name"]').fill("Организатор");
+    await button(form, "Продолжить").click();
+    await expect(route.locator('[aria-current="step"]')).toContainText("Даты");
+    await expect(page.locator('[data-step-focus]')).toBeFocused();
+    await button(form, "Продолжить без даты").click();
+    await expect(route.locator('[aria-current="step"]')).toContainText("Жеребьёвка");
+    await button(form, "Назад").click();
+    await button(form, "Назад").click();
+    await expect(form.locator('[name="title"]')).toHaveValue("Учебная почта");
+    await page.locator(".room-tabs > button").last().click();
+    await expect(page.locator(".dispatch-ticket")).toContainText("Входящий талон");
+    await expect(page.locator('input[name="code"]')).toBeEnabled();
+
+    await visit(page, "/demo");
+    await expect(page.locator(".demo-manifest [aria-current]")).toContainText("Создай группу");
+    await expect(page.getByRole("progressbar")).toHaveAttribute("value", "0");
+    await button(page, "Создать демогруппу").click();
+    await expect(page.locator("#demo-stage")).toBeFocused();
+    await expect(page.locator(".demo-manifest [aria-current]")).toContainText("Пригласи участников");
+    await expect(page.getByRole("progressbar")).toHaveAttribute("value", "1");
+    await button(page, "Начать заново").click();
+    await expect(page.locator("#demo-stage")).toBeFocused();
+    await expect(page.getByRole("progressbar")).toHaveAttribute("value", "0");
+    report.flow.postalDesk = true;
+  } finally { await c.close(); }
+}
+
 async function userJourney() {
   const host = await context(1440, 900);
   const guest = await context(390, 844);
@@ -257,7 +295,7 @@ async function userJourney() {
 
 try {
   const failures = [];
-  for (const [name, check] of [["flow", userJourney], ["responsive", responsive]]) {
+  for (const [name, check] of [["flow", userJourney], ["responsive", responsive], ["postal-desk", postalDesk]]) {
     if (process.env.SANTA_UX_ONLY && process.env.SANTA_UX_ONLY !== name) continue;
     try { await check(); }
     catch (error) { failures.push(error); console.error(`${name}:`, error); }
