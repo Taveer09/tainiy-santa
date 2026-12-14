@@ -51,6 +51,7 @@ function WinterArtwork() {
       frame = 0;
       node.style.removeProperty("--postal-x");
       node.style.removeProperty("--postal-y");
+      delete node.dataset.warmWindow;
     };
     const enabled = () => visible && !document.hidden && !reduced.matches && !lite &&
       document.documentElement.dataset.fx !== "off" && document.documentElement.dataset.motion !== "lite";
@@ -79,8 +80,16 @@ function WinterArtwork() {
         if (!enabled()) return;
         const box = node.getBoundingClientRect();
         const shift = (v: number) => Math.max(-1, Math.min(1, v)) * 5;
-        node.style.setProperty("--postal-x", shift((x - box.left) * 2 / Math.max(1, box.width) - 1) + "px");
-        node.style.setProperty("--postal-y", shift((y - box.top) * 2 / Math.max(1, box.height) - 1) + "px");
+        const u = (x - box.left) / Math.max(1, box.width);
+        const v = (y - box.top) / Math.max(1, box.height);
+        node.style.setProperty("--postal-x", shift(u * 2 - 1) + "px");
+        node.style.setProperty("--postal-y", shift(v * 2 - 1) + "px");
+        // A hidden little welcome: the warm window responds near the door.
+        const warm = u > .34 && u < .54 && v > .46 && v < .78;
+        if (warm !== (node.dataset.warmWindow !== undefined)) {
+          if (warm) node.dataset.warmWindow = "";
+          else delete node.dataset.warmWindow;
+        }
       });
     };
     node.addEventListener("pointermove", move, { passive: true });

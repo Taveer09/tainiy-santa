@@ -275,6 +275,13 @@
 }
 .art img { scale: 1.045; }
 .air { position: absolute; inset: 0; pointer-events: none; }
+.air::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 12% 22% at 44% 62%, #ffcb8385, transparent);
+  opacity: 0;
+}
 .lamplight, .snow, .meteor { position: absolute; pointer-events: none; }
 .lamplight {
   inset: 0;
@@ -323,6 +330,8 @@
         transform: translate3d(var(--postal-x, 0px), var(--postal-y, 0px), 0);
         transition: transform .28s cubic-bezier(.18,.87,.34,1.12);
       }
+      & .air::after { transition: opacity .5s cubic-bezier(.2,.67,.25,1); }
+      &[data-warm-window] .air::after { opacity: .8; }
       & .snow i {
         display: block;
         animation-name: postal-fall;
