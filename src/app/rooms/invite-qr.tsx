@@ -1,0 +1,46 @@
+"use client";
+
+import { QRCodeSVG } from "qrcode.react";
+import { useId, useRef, useState } from "react";
+import { useProductLocale } from "../locale";
+import { isGroupInviteUrl } from "../../product/invites";
+
+const COPY = {
+  ru: { show: "Показать QR", hide: "Скрыть QR", badge: "QR-код приглашения в комнату", download: "Скачать QR (.svg)" },
+  kk: { show: "QR кодын көрсету", hide: "QR кодын жасыру", badge: "Бөлмеге шақырудың QR коды", download: "QR кодын жүктеу (.svg)" },
+  en: { show: "Show QR", hide: "Hide QR", badge: "Room invitation QR code", download: "Download QR (.svg)" },
+};
+
+export function RoomInviteQr({ invite, origin }: { invite: string; origin: string }) {
+  const id = useId();
+  const { locale } = useProductLocale();
+  const copy = COPY[locale];
+  const [open, setOpen] = useState(false);
+  const panel = useRef<HTMLDivElement>(null);
+  if (!isGroupInviteUrl(invite, origin)) return null;
+
+  return <>
+    <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(show => !show)}>
+      {open ? copy.hide : copy.show}
+    </button>
+    <div id={id} hidden={!open} ref={panel} data-room-invite-qr>
+      {open && <>
+        <QRCodeSVG value={invite} level="M" size={192} marginSize={4} bgColor="#fff" fgColor="#191713"
+          title={copy.badge} role="img" aria-label={copy.badge} />
+        <div className="room-actions">
+          <button type="button" onClick={() => {
+            const svg = panel.current?.querySelector("svg");
+            if (!svg) return;
+            const xml = new XMLSerializer().serializeToString(svg);
+            const blobUrl = URL.createObjectURL(new Blob([xml], { type: "image/svg+xml;charset=utf-8" }));
+            const link = document.createElement("a");
+            link.href = blobUrl;
+            link.download = "tainiy-santa-invite.svg";
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(blobUrl), 10_000);
+          }}>{copy.download}</button>
+        </div>
+      </>}
+    </div>
+  </>;
+}
