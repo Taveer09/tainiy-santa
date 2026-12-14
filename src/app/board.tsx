@@ -6,6 +6,11 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { flushSync } from "react-dom";
 import type { Classmate, Message, RoomSummary, Thread, Wishlist } from "../contracts";
+import type { ExchangeView } from "../exchange-contracts";
+import { DASHBOARD_COPY } from "../product/dashboard-copy";
+import { RECENT_ROOM_KEY, type ProgressExchange, type RoomAction } from "../product/room-dashboard";
+import { RoomDashboard, RoomHomeControls } from "./rooms/room-dashboard";
+import dashboardStyles from "./rooms/room-dashboard.module.css";
 import { api, RequestError } from "./request";
 import { boardCopy } from "../product/board-copy";
 import { ProductLanguage, useProductLocale } from "./locale";
@@ -30,6 +35,18 @@ const plural = (count: number, one: string, few: string, many: string) =>
 type Roster = { me: { id: string; name: string }; members: Classmate[]; room?: RoomSummary; canPreviewHorror?: boolean; canViewRooms?: boolean };
 type Pending = { pending: true; title: string } | { pending: true; recoveryPending: true; approvalCode: string };
 type Screen = "class" | "wishlist" | "mail";
+
+function focusBoard(id: string) {
+  const destination = document.getElementById(id);
+  destination?.focus();
+  return Boolean(destination);
+}
+
+function forgetRecent(room: string) {
+  try {
+    if (localStorage.getItem(RECENT_ROOM_KEY) === room) localStorage.removeItem(RECENT_ROOM_KEY);
+  } catch { /* Storage is optional. */ }
+}
 
 /* The opened envelope grows into the letter and shrinks back. Skipped when effects are off or unsupported. */
 function morph(update: () => void) {
@@ -186,11 +203,29 @@ function Envelopes({ roster, busy, opening, named, target, open }: { roster: Ros
 export function Board({ roomId, showRooms = false }: { roomId?: string; showRooms?: boolean }) {
   const { locale } = useProductLocale();
   const copy = boardCopy(locale);
+  const guide = DASHBOARD_COPY[locale];
   const request = useCallback<typeof api>((path, method, body, key) =>
     api(roomId ? `rooms/${roomId}/${path}` : path, method, body, key), [roomId]);
   const [roster, setRoster] = useState<Roster | null>(null);
   const [screen, setScreen] = useState<Screen>("class");
+  const [focusId, setFocusId] = useState("");
+  const currentMember = roster?.me.id;
+  const [progress, setProgress] = useState<{ roomId: string; member: string; view: ProgressExchange }>();
+  const rememberProgress = useCallback((view: ExchangeView | undefined) => {
+    if (!roomId || !currentMember) return;
+    if (!view) {
+      setProgress(previous => previous?.roomId === roomId && previous.member === currentMember ? undefined : previous);
+      return;
+    }
+    setProgress({ roomId, member: currentMember, view: {
+      sent: view.recipient.status, incoming: view.santa.status, ready: view.ready,
+      revealed: Boolean(view.reveal), totals: view.totals,
+    } });
+  }, [roomId, currentMember]);
   const [profile, setProfile] = useState<(Wishlist & Classmate) | null>(null);
+  useEffect(() => {
+    if (focusId && focusBoard(focusId)) setFocusId("");
+  }, [focusId, screen, profile]);
   const [wishlist, setWishlist] = useState<Wishlist | null>(null);
   const [threads, setThreads] = useState<Thread[]>([]);
   const [conversation, setConversation] = useState<{ thread: Thread; messages: Message[] } | null>(null);
@@ -258,12 +293,19 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
           setPending("");
           setPendingDevice("");
           setRoster(result);
+          if (roomId && result.room?.id === roomId) {
+            try { localStorage.setItem(RECENT_ROOM_KEY, roomId); } catch { /* Storage is optional. */ }
+          }
         }
       } catch (cause) {
         if (cancelled) return;
         setPending("");
         setPendingDevice("");
-        if (roomId && cause instanceof RequestError && [401, 403, 410].includes(cause.status)) setRoster(null);
+        if (roomId && cause instanceof RequestError && [401, 403, 410].includes(cause.status)) {
+          setRoster(null);
+          setProgress(undefined);
+          forgetRecent(roomId);
+        }
         if (cause instanceof RequestError && cause.status === 401) setGuest(true);
         else setError(describeRequestError(cause, locale));
       } finally {
@@ -284,7 +326,7 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
     } finally { setBusy(false); }
   }, [roomId, locale]);
 
-  const navigate = useCallback(async (next: Screen) => {
+  const navigate = useCallback(async (next: Screen, nextFocus?: string) => {
     if (unsaved.current && !confirm(copy.confirmLeave)) return;
     unsaved.current = false;
     await load(async () => {
@@ -293,6 +335,7 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
       setScreen(next);
       setProfile(null);
       setConversation(null);
+      if (nextFocus) setFocusId(nextFocus);
     });
   }, [load, request, copy.confirmLeave]);
 
@@ -345,25 +388,13 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
   </main>;
 
   if (!roster) {
-    /* Until the session check answers, only a neutral status shows, so a returning classmate never sees the pitch flash by. */
-    const landing = showRooms && !initial && !error;
-    return <Entrance
-      lede={landing ? copy.lede : undefined}
-      log={initial ? [["wait", copy.openingLog]] : error ? [["err", copy.failedLog]] : landing ? [
-        ["step", copy.createLog],
-        ["step", copy.letterLog],
-        ["step", copy.drawLog],
-      ] : [["wait", copy.waitingLog]]}>
-      {initial ? <p role="status">{copy.openingMail}</p> : !landing && <p>{copy.inviteNeeded}</p>}
+    // The main actions are usable immediately; the legacy class lookup never blocks them.
+    return <Entrance lede={guide.purpose} log={[]}>
+      <RoomHomeControls showRooms={showRooms} locale={locale} />
+      {initial && <p role="status" className="hint">{copy.openingMail}</p>}
+      {!showRooms && !initial && <p className="hint">{copy.inviteNeeded}</p>}
       {error && <p role="alert" className="error">{error} <button onClick={() => location.reload()}>{copy.refresh}</button></p>}
-      {showRooms && !initial && <div className="room-links">
-        <a className="room-link primary" href="/rooms?mode=create">{copy.createRoom}</a>
-        <a className="room-link" href="/rooms">{copy.joinCode}</a>
-        <a className="room-link" href="/demo">{copy.demo}</a>
-      </div>}
-      {landing && <p className="hint">{copy.personalInvite}</p>}
       {guest && <InstalledInvitation />}
-      {showRooms && !initial && <ProductLanguage />}
     </Entrance>;
   }
 
@@ -372,16 +403,27 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
   const mine = roster.members.find(member => member.id === roster.me.id);
   const recipient = room?.recipient ? roster.members.find(member => member.id === room.recipient?.id) ?? { ...room.recipient, updated: null } : null;
   const style = profile && look(profile.id);
-  const openLetter = (member: Classmate) => {
+  const openLetter = (member: Classmate, moveFocus = false) => {
     if (member.id === roster.me.id) return void navigate("wishlist");
     setNamed(member.id);
     setOpening(member.id);
     void load(async () => {
       try {
         const letter = await request<Wishlist & Classmate>("class/" + member.id);
-        morph(() => setProfile(letter));
+        morph(() => {
+          setProfile(letter);
+          if (moveFocus) setFocusId("room-letter-title");
+        });
       } finally { setOpening(null); }
     });
+  };
+
+  const nextAction = (action: RoomAction) => {
+    if (action === "wishlist") return void navigate("wishlist", "my-wishlist-title");
+    if (action === "letter" && recipient) return openLetter(recipient, true);
+    if (action === "invite" || action === "prepare") return void focusBoard("room-organizer");
+    if (action === "letters") return void focusBoard("room-envelope-heading");
+    focusBoard("room-exchange");
   };
 
   return <>
@@ -389,7 +431,10 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
       <div className="brand" data-busy={busy || undefined}><Sprite name="flake" /> {room ? room.title : copy.brand}</div>
       <button className="quiet" disabled={busy} onClick={() => mayLeave() && load(async () => {
         await request("session", "DELETE");
-        if (room) { try { sessionStorage.removeItem("santa:room-recovery:" + room.id); } catch { /* optional */ } }
+        if (room) {
+          forgetRecent(room.id);
+          try { sessionStorage.removeItem("santa:room-recovery:" + room.id); } catch { /* optional */ }
+        }
         location.replace(room ? "/rooms" : "/join");
       })}>{copy.logout} · {roster.me.name}</button>
     </div></header>
@@ -403,15 +448,21 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
       <Garland />
       {room && <aside className="room-meta" aria-label={copy.roomInfo}>
         <a href="/rooms">{copy.rooms}</a>
-        {room.exchangeDate && <span>{copy.exchange} {new Intl.DateTimeFormat(locales[locale], { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(room.exchangeDate))}</span>}
+        {room.exchangeDate && (screen !== "class" || profile) && <span>{copy.exchange} {new Intl.DateTimeFormat(locales[locale], { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(room.exchangeDate))}</span>}
         {room.budget && <span>{copy.budget} {room.budget}</span>}
         <RoomCalendar room={room} />
         <button type="button" className="quiet" onClick={() => setRefresh(value => value + 1)}>{copy.refreshRoom}</button>
       </aside>}
-      {room?.host && <RoomManagement room={room} onChange={() => {
+      {room && screen === "class" && !profile && <RoomDashboard room={room} members={roster.members} me={roster.me.id}
+        exchange={progress?.roomId === roomId && progress?.member === roster.me.id ? progress.view : undefined}
+        locale={locale} busy={busy} onNext={nextAction} />}
+      {room?.host && <div id="room-organizer" tabIndex={-1} className={dashboardStyles.jump}><RoomManagement room={room} onChange={() => {
         setScreen("class"); setProfile(null); setConversation(null);
         setRefresh(value => value + 1);
-      }} onMembers={() => setRefresh(value => value + 1)} onClose={() => location.replace("/rooms")} />}
+      }} onMembers={() => setRefresh(value => value + 1)} onClose={() => {
+        forgetRecent(room.id);
+        location.replace("/rooms");
+      }} /></div>}
       {room && <PersonalRecovery key={room.id + ":" + roster.me.id} roomId={room.id} locale={locale} host={room.host} />}
       {error && <p role="alert" className="error">{error}</p>}
       {screen === "class" && !profile && <>
@@ -422,11 +473,12 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
             : copy.emptyHint}</p>
           <button type="button" className="primary" disabled={busy} onClick={() => openLetter(recipient)}>{copy.openLetter}</button>
         </section>}
-        {room?.drawn && recipient && <ExchangePanel key={room.id + ":" + roster.me.id} room={room} me={roster.me} members={roster.members} />}
-        {room?.drawing && !room.drawn && !room.host && <p className="room-wait" role="status">{copy.beforeDraw}</p>}
+        {room?.drawn && recipient && <div id="room-exchange" tabIndex={-1} className={dashboardStyles.jump}>
+          <ExchangePanel key={room.id + ":" + roster.me.id} room={room} me={roster.me} members={roster.members} onViewChange={rememberProgress} />
+        </div>}
         <section className="masthead">
           <div>
-            <h1><span className="chevron" aria-hidden="true">&gt;</span>{copy.letters}<span className="caret" aria-hidden="true" /></h1>
+            <h1 id="room-envelope-heading" tabIndex={-1} className={dashboardStyles.jump}><span className="chevron" aria-hidden="true">&gt;</span>{copy.letters}<span className="caret" aria-hidden="true" /></h1>
             <p>{room ? copy.openParticipant : copy.openClassmate}</p>
             <p className="tally">{roster.members.length} {locale === "ru" ? plural(roster.members.length, copy.envelopes, copy.envelopesFew, copy.envelopesMany) : roster.members.length === 1 ? copy.envelopes : copy.envelopesMany} · {filled} {copy.withWishes}</p>
             {mine && !mine.updated && <p className="nudge">{copy.nudge}{" "}
@@ -440,7 +492,7 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
         <button className="quiet back" onClick={() => morph(() => setProfile(null))}>{copy.backEnvelopes}</button>
         <article className="sheet letter" data-tone={style.tone}>
           <span className="postmark" aria-hidden="true"><Sprite name={style.emblem} /></span>
-          <h1>{profile.name}</h1>
+          <h1 id="room-letter-title" tabIndex={-1} className={dashboardStyles.jump}>{profile.name}</h1>
           <p className="meta">{profile.updated ? copy.updated + " " + dateLabel(profile.updated, locale) : copy.emptyWishlist}</p>
           {profile.items.length > 0 && <ul className="wishes">{profile.items.map(item => <li key={item.id}>
             <Sprite name="star" className="tick" />
@@ -464,7 +516,7 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
         </div>
       </section>}
       {screen === "wishlist" && wishlist && <section className="detail">
-        <h1>{copy.myWishlist}</h1>
+        <h1 id="my-wishlist-title" tabIndex={-1} className={dashboardStyles.jump}>{copy.myWishlist}</h1>
         <WishlistEditor initial={wishlist} preview={room ? request : undefined} onDirty={markUnsaved} persist={draft => request<Wishlist>("me/wishlist", "PUT", draft)} onSave={saved => {
           setWishlist(saved);
           setRoster(current => current && {
@@ -475,6 +527,12 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
       {screen === "mail" && <section className="detail">
         {!conversation ? <>
           <div className="row head"><h1>{copy.mail}</h1><button className="quiet" disabled={busy} onClick={() => navigate("mail")}>{copy.refresh}</button></div>
+          {room && <aside className="composer">
+            <h2>{guide.generalMailTitle}</h2>
+            <p className="hint">{room.drawing ? guide.generalMail : guide.inPersonMail}</p>
+            {room.drawn && recipient && <button type="button" className="quiet" disabled={busy}
+              onClick={() => navigate("class", "room-exchange")}>{guide.goToExchange}</button>}
+          </aside>}
           <PushSettings request={request} />
           {!threads.length && <p className="blank">{copy.emptyMail}</p>}
           {threads.length > 0 && <div className="threads">{threads.map(thread => <button className="thread" key={thread.id} disabled={busy} data-dir={thread.incoming ? "in" : "out"} onClick={() =>
