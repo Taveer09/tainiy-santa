@@ -154,6 +154,30 @@ async function prepareCreation(page) {
   return { stages, form };
 }
 
+async function motionPreferences() {
+  const instance = await browser.newContext({
+    viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true,
+    reducedMotion: "no-preference", serviceWorkers: "block",
+  });
+  try {
+    await instance.addInitScript(() => localStorage.setItem("santa:locale", "ru"));
+    const landing = await instance.newPage();
+    await visit(landing, "/");
+    const effects = landing.getByRole("button", { name: "эффекты", exact: true });
+    const motion = landing.locator("button[data-motion-level]");
+    await expect(motion).toHaveAttribute("data-motion-level", "auto");
+    await motion.tap();
+    await expect(motion).toHaveAttribute("data-motion-level", "lite");
+    await expect(landing.locator("html")).toHaveAttribute("data-motion", "lite");
+    await landing.reload({ waitUntil: "load" });
+    await expect(motion).toHaveAttribute("data-motion-level", "lite");
+    await effects.tap();
+    await expect(landing.locator("html")).toHaveAttribute("data-fx", "off");
+    await expect(motion).toBeDisabled();
+    report.flow.motionPreferences = true;
+  } finally { await instance.close(); }
+}
+
 async function postalDesk() {
   const c = await context(320, 740);
   try {
@@ -317,7 +341,7 @@ async function userJourney() {
 
 try {
   const failures = [];
-  for (const [name, check] of [["flow", userJourney], ["responsive", responsive], ["postal-desk", postalDesk]]) {
+  for (const [name, check] of [["flow", userJourney], ["responsive", responsive], ["postal-desk", postalDesk], ["motion-preferences", motionPreferences]]) {
     if (process.env.SANTA_UX_ONLY && process.env.SANTA_UX_ONLY !== name) continue;
     try { await check(); }
     catch (error) { failures.push(error); console.error(`${name}:`, error); }
