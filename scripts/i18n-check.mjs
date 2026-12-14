@@ -5,6 +5,7 @@ import { createScanner, LanguageVariant, SyntaxKind as T } from "typescript/unst
 
 const groups = [
   ["src/app/demo/playground.tsx", "words"],
+  ["src/app/postal-home.tsx", "POST_COPY"],
   ["src/app/gift/copy.ts", "labels"],
   ["src/app/locale.tsx", "LABELS"],
   ["src/app/market/market-comparison.tsx", "strings"],
