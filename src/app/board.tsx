@@ -8,6 +8,8 @@ import { boardCopy } from "../product/board-copy";
 import { ProductLanguage, useProductLocale } from "./locale";
 import type { ProductLocale } from "../product/locale";
 import { RoomCalendar } from "./rooms/room-calendar";
+import { ProductPreview } from "./market/product-preview";
+import { MarketComparison } from "./market/market-comparison";
 import { InstalledInvitation, PushSettings } from "./push-settings";
 import { RoomsOverview } from "./rooms/overview";
 import { RoomManagement } from "./rooms/management";
@@ -61,7 +63,7 @@ function Composer({ label, action, send }: { label: string; action: string; send
   </form>;
 }
 
-function WishlistEditor({ initial, onSave, onDirty, persist }: { initial: Wishlist; onSave: (value: Wishlist) => void; onDirty: (dirty: boolean) => void; persist: (value: Wishlist) => Promise<Wishlist> }) {
+function WishlistEditor({ initial, onSave, onDirty, persist, preview }: { initial: Wishlist; onSave: (value: Wishlist) => void; onDirty: (dirty: boolean) => void; persist: (value: Wishlist) => Promise<Wishlist>; preview?: typeof api }) {
   const { locale } = useProductLocale();
   const copy = boardCopy(locale);
   const [draft, setDraft] = useState(initial);
@@ -108,6 +110,16 @@ function WishlistEditor({ initial, onSave, onDirty, persist }: { initial: Wishli
               setDraft({ ...draft, items: draft.items.map(other => other.id === item.id ? { ...other, [field]: value } : other) });
             }} />
           </label>)}
+          {preview && <ProductPreview url={item.url ?? ""} request={preview} locale={locale} onApply={product => {
+            if (!product.title) return;
+            setDraft(current => ({
+              ...current,
+              items: current.items.map(candidate =>
+                candidate.id === item.id && candidate.url === item.url && !candidate.title.trim()
+                  ? { ...candidate, title: product.title!.slice(0, 120) }
+                  : candidate),
+            }));
+          }} />}
         </div>)}
         <div className="row add">
           <button type="button" disabled={draft.items.length >= 12} onClick={() => {
@@ -417,6 +429,7 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
           {profile.surprise && <p className="rubber">{copy.surprisePeriod}</p>}
           {profile.avoid && <div className="avoid"><strong>{copy.avoid}</strong><p>{profile.avoid}</p></div>}
         </article>
+        {room?.recipient?.id === profile.id && <MarketComparison request={request} locale={locale} />}
         <div className="ask">
           <Composer key={profile.id} label={copy.anonQuestion} action={copy.sendQuestion} send={async (body, key) => {
             await request("threads", "POST", { recipientId: profile.id, body }, key);
@@ -427,7 +440,7 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
       </section>}
       {screen === "wishlist" && wishlist && <section className="detail">
         <h1>{copy.myWishlist}</h1>
-        <WishlistEditor initial={wishlist} onDirty={markUnsaved} persist={draft => request<Wishlist>("me/wishlist", "PUT", draft)} onSave={saved => {
+        <WishlistEditor initial={wishlist} preview={room ? request : undefined} onDirty={markUnsaved} persist={draft => request<Wishlist>("me/wishlist", "PUT", draft)} onSave={saved => {
           setWishlist(saved);
           setRoster(current => current && {
             ...current, members: current.members.map(member => member.id === current.me.id ? { ...member, updated: saved.updated ?? null } : member),
