@@ -3,6 +3,7 @@
 import { useProductLocale } from "./locale";
 import { SHELL_COPY } from "../product/shell-copy";
 import { PostalHome } from "./postal-home";
+import { PostalSoundSettings } from "./postal-sound";
 
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
@@ -330,6 +331,7 @@ export function StatusLine() {
         onClick={() => write({ motion: levels[(levels.indexOf(motion) + 1) % levels.length] })}>
         {motionLabel}: {motion === "auto" ? locale === "en" ? "Auto" : "Авто" : motion === "lite" ? "Lite" : "Full"}
       </button>
+      <PostalSoundSettings />
       {!inLobby && <Countdown />}
     </div>
   </footer>;
