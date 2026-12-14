@@ -40,6 +40,7 @@ export function RoomLobby({ initialCode, initialCreate }: { initialCode: string;
         const name = form.get("name");
         const data = create ? {
           name, title: form.get("title"), exchangeDate: form.get("exchangeDate"),
+          drawDate: form.get("drawDate"), timezone: form.get("timezone"),
           budget: form.get("budget"), drawing: form.get("drawing") === "online",
         } : { name, code: form.get("code") };
         const result = await api<{ room: string; recovery?: string }>(`rooms/${create ? "create" : "join"}`, "POST", data);
@@ -61,6 +62,20 @@ export function RoomLobby({ initialCode, initialCreate }: { initialCode: string;
             <label>Дата обмена<input name="exchangeDate" type="date" /></label>
             <label>Бюджет<input name="budget" placeholder="Например, 5 000 ₸" maxLength={80} /></label>
           </div>
+          <details className="room-management">
+            <summary>Даты для календаря</summary>
+            <div className="room-fields">
+              <label>Дата жеребьёвки<input name="drawDate" type="date" /></label>
+              <label>Часовой пояс комнаты<select name="timezone" defaultValue="Asia/Almaty">
+                <option value="Asia/Almaty">Қазақстан · Asia/Almaty</option>
+                <option value="Asia/Oral">Орал · Asia/Oral</option>
+                <option value="Europe/Moscow">Москва · Europe/Moscow</option>
+                <option value="Europe/London">London · Europe/London</option>
+                <option value="UTC">UTC</option>
+              </select></label>
+            </div>
+            <p className="hint">Даты можно скачать для календаря. Жеребьёвка не запустится автоматически.</p>
+          </details>
           <fieldset className="choice">
             <legend>Жеребьёвка</legend>
             <label><input type="radio" name="drawing" value="offline" defaultChecked />
