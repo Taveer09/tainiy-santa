@@ -29,7 +29,11 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint --if-present
       - run: npm run i18n:check --if-present
-      - run: npm run test:unit --if-present
+      - name: Unit checks
+        run: |
+          shopt -s nullglob
+          files=(tests/*.test.mjs tests/*.test.ts)
+          if (( ${#files[@]} )); then node --test "${files[@]}"; fi
       - run: npm run build
       - name: Integration with isolated, synthetic databases
         run: npm run test:integration
