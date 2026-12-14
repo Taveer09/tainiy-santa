@@ -7,6 +7,7 @@ import type { ChatView, ExchangeSide, ExchangeView, GiftView } from "../../excha
 import { useProductLocale } from "../locale";
 import { api, RequestError } from "../request";
 import styles from "./ceremony.module.css";
+import { RevealTheatre } from "./reveal-theatre";
 
 const StoryCard = dynamic(() => import("./story-card").then(mod => mod.StoryCard));
 
@@ -248,8 +249,20 @@ function Chat({ path, side, open, t }: { path: string; side: ExchangeSide; open:
 // Only a bounded JPEG preview leaves the device; the server decodes and re-encodes it again.
 async function preview(file: File) {
   if (file.size > 8 * 1024 * 1024 || !["image/jpeg", "image/webp", "image/png"].includes(file.type)) throw Error();
-  const source = await createImageBitmap(file);
+  let bitmap: ImageBitmap | undefined;
+  if (typeof createImageBitmap === "function") {
+    try { bitmap = await createImageBitmap(file); } catch { /* Try the DOM decoder. */ }
+  }
+  const url = bitmap ? undefined : URL.createObjectURL(file);
+  let source: ImageBitmap | HTMLImageElement;
   try {
+    if (bitmap) source = bitmap;
+    else {
+      const img = new Image();
+      img.src = url!;
+      await img.decode();
+      source = img;
+    }
     const canvas = document.createElement("canvas");
     const context = canvas.getContext("2d");
     if (!context || !source.width || !source.height) throw Error();
@@ -264,7 +277,10 @@ async function preview(file: File) {
       if (jpeg.startsWith("data:image/jpeg;") && jpeg.length <= 42_680) return jpeg;
     }
     throw Error();
-  } finally { source.close(); }
+  } finally {
+    bitmap?.close();
+    if (url) URL.revokeObjectURL(url);
+  }
 }
 
 type Save = (target: string, payload: object) => Promise<boolean>;
@@ -273,22 +289,22 @@ function Thanks({ t, gift, save, busy }: { t: Copy; gift: GiftView; save: Save; 
   const [image, setImage] = useState<string | null>();
   const [encoding, setEncoding] = useState(false);
   const [error, setError] = useState(false);
-  const [open, setOpen] = useState(false);
+  const details = useRef<HTMLDetailsElement>(null);
   const hintId = useId();
   const hasPhoto = image === undefined ? gift.hasPhoto : !!image;
   const edit = !!gift.thanks || gift.hasPhoto;
-  return <details open={open} onToggle={event => setOpen(event.currentTarget.open)} className="room-management">
+  return <details ref={details} className="room-management">
     <summary>{edit ? t.change : t.addThanks}</summary>
     <form onSubmit={async event => {
       event.preventDefault();
       if (busy || encoding || error || (!text.trim() && !hasPhoto)) return;
-      if (await save("thanks", { text, photo: image })) { setOpen(false); setImage(undefined); }
+      if (await save("thanks", { text, photo: image })) { if (details.current) details.current.open = false; setImage(undefined); }
     }}>
       <p className="hint">{t.forPair}</p>
       <label>{t.note}<textarea value={text} rows={3} maxLength={500} disabled={busy}
         onChange={event => setText(event.target.value)} /></label>
       <p id={hintId} className="hint">{t.photoHint}</p>
-      <label>{t.photo}<input aria-describedby={hintId} key={String(open) + String(image === null)} type="file" disabled={encoding || busy}
+      <label>{t.photo}<input aria-describedby={hintId} type="file" disabled={encoding || busy}
         accept="image/jpeg,image/png,image/webp" onChange={async event => {
           const file = event.target.files?.[0];
           if (!file) return;
@@ -351,6 +367,7 @@ function Parcel({ outgoing }: { outgoing: boolean }) {
 
 function Reveal({ view, t, fromAction }: { view: NonNullable<ExchangeView["reveal"]>; t: Copy; fromAction: boolean }) {
   const card = useRef<HTMLElement>(null);
+  const { locale } = useProductLocale();
   useEffect(() => { if (fromAction) card.current?.focus(); }, [fromAction]);
   return <>
     <section className={"exchange-reveal " + styles.reveal} ref={card} tabIndex={-1} aria-label={t.yourSanta}>
@@ -358,6 +375,7 @@ function Reveal({ view, t, fromAction }: { view: NonNullable<ExchangeView["revea
       <div className={styles.address}>
         <p className="recipient-name">{t.yourSanta} <strong><bdi>{view.story.santa.displayName}</bdi></strong></p>
         <p className="meta">{t[view.story.guess]}</p>
+        <RevealTheatre view={view} locale={locale} />
       </div>
     </section>
     <details className={"room-management " + styles.postList}>

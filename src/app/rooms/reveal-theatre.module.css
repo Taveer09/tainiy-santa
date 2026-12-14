@@ -1,0 +1,140 @@
+.entry { margin-top: .8rem; min-height: 44px; }
+.theatre {
+  box-sizing: border-box;
+  width: min(42rem, calc(100% - 1.5rem));
+  max-height: calc(100% - 1.5rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: clamp(.8rem, 4vw, 1.75rem);
+  border: 1px solid #aa8855;
+  border-radius: 4px;
+  color: #fff4d1;
+  background: radial-gradient(ellipse at 50% 20%, #41352c, #211a20 75%);
+  box-shadow: 0 0 0 4px #413023, 0 1.5rem 4rem #090713a0;
+}
+.theatre::backdrop { background: #090712de; }
+.head { display: flex; flex-wrap: wrap; gap: .6rem 1rem; justify-content: space-between; align-items: center; }
+.theatre .head h2 { flex: 1 1 11rem; font: 700 clamp(1.35rem, 4vw, 2rem)/1.15 var(--display); color: #ffe7ac; }
+.theatre .head .skip {
+  min-height: 44px;
+  max-width: 100%;
+  padding: .45rem .7rem;
+  color: #ffe9c2;
+  background: #392923;
+  border-color: #9d7c51;
+  text-align: start;
+}
+.scene {
+  display: grid;
+  justify-items: center;
+  padding: clamp(3rem, 9vw, 5.1rem) 0 .85rem;
+}
+.envelope {
+  position: relative;
+  isolation: isolate;
+  width: min(24rem, 88%);
+  aspect-ratio: 1.68;
+  border-radius: 6px;
+  background: #b77850;
+  box-shadow: 0 1.05rem 1.4rem #100c16a8;
+}
+.fold, .front { position: absolute; inset: 0; }
+.fold {
+  border-radius: 6px;
+  z-index: 3;
+  clip-path: polygon(0 0,100% 0,50% 65%);
+  background: linear-gradient(#f6dca8,#c28d59);
+  transform-origin: center top;
+}
+.theatre[data-opened] .fold { z-index: auto; transform: scaleY(-.78); }
+.front {
+  border-radius: inherit;
+  z-index: 2;
+  background: linear-gradient(26deg,#c78b59 49.5%,transparent 50%),
+    linear-gradient(-26deg,#edb879 49.5%,transparent 50%),linear-gradient(120deg,#ddaa76,#bb855e);
+  clip-path: polygon(0 0,50% 65%,100% 0,100% 100%,0 100%);
+}
+.theatre .seal, .waxBits {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  z-index: 4;
+  width: clamp(3rem, 12vw, 4.3rem);
+  aspect-ratio: 1;
+  left: 50%;
+  top: 64%;
+  transform: translate(-50%, -50%);
+  border: 2px solid #af4d40;
+  border-radius: 46% 53% 48% 49%;
+  padding: 0;
+  background: radial-gradient(ellipse at top, #b03b3c, #801f2a 68%, #621020);
+  color: #fce6a0;
+  font: 2.2rem/1 var(--display);
+  box-shadow: 0 .35rem .6rem #560f2588, inset 0 0 0 4px #7a212b;
+}
+.theatre .seal:focus-visible, .theatre .skip:focus-visible { outline: 3px solid #ffd87d; outline-offset: 4px; }
+.theatre .seal:hover { filter: brightness(1.14); }
+.waxBits { display: block; border: 0; box-shadow: none; background: transparent; pointer-events: none; }
+.waxBits i { position: absolute; inset: 0; border-radius: inherit; background: #8a2a34; }
+.waxBits i:first-child { clip-path: polygon(0 0,49% 0,44% 39%,55% 60%,45% 100%,0 100%); transform: translate(-.55rem,.32rem) rotate(-16deg); }
+.waxBits i:last-child { clip-path: polygon(56% 0,100% 0,100% 100%,53% 100%,62% 60%,51% 39%); transform: translate(.52rem,.16rem) rotate(17deg); }
+.letter {
+  box-sizing: border-box;
+  position: relative;
+  z-index: 4;
+  margin: 0 auto;
+  width: 89%;
+  padding: .75rem .65rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+  transform: translateY(-50%);
+  color: #39273d;
+  background: repeating-linear-gradient(#fff2d6 0 1.45rem,#e4d4b8 1.45rem calc(1.45rem + 1px));
+  border: 1px solid #d3ae76;
+  border-top: 4px solid #962b40;
+  box-shadow: 0 .2rem .6rem #45293670;
+}
+.letter span { font: 600 .85rem/1.25 var(--mono); }
+.letter h3 { margin: .15rem 0 0; font: 700 clamp(1.65rem, 6vw, 3rem)/1.12 var(--hand); }
+.letter h3:focus-visible { outline: 2px dashed #722742; outline-offset: .2rem; }
+.hint { text-align: center; color: #ffe6b0; }
+.route h3 { margin: .5rem 0; font: 700 1.15rem/1.3 var(--display); color: #ffdd9f; }
+.route ol { display: flex; flex-wrap: wrap; gap: .35rem .45rem; padding: 0; margin: 0; list-style: none; }
+.route li { max-width: 100%; overflow-wrap: anywhere; font-size: .82rem; padding: .32rem .52rem; background: #3c302d; border: 1px dashed #967447; }
+.sparks { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  :global(:root:not([data-fx="off"])) .theatre[open]::backdrop { animation: darken .28s ease-out both; }
+  :global(:root:not([data-fx="off"])) .theatre[open] .scene { animation: scene-in .36s ease-out both; }
+  :global(:root:not([data-fx="off"])) .theatre[open][data-opened] .fold { animation: unfold .31s ease-out both; }
+  :global(:root:not([data-fx="off"])) .theatre[open] .letter { animation: lift .43s cubic-bezier(.22,1.25,.5,1) both; }
+  :global(:root:not([data-fx="off"])) .theatre[open] .waxBits i { animation: crack .38s ease-out both; }
+  :global(:root:not([data-fx="off"])) .theatre[open] .route li { animation: route-in .34s ease-out both; }
+  :global(:root:not([data-fx="off"])) .theatre[open] .route li:nth-child(3n+2) { animation-delay: .055s; }
+  :global(:root:not([data-fx="off"])) .theatre[open] .route li:nth-child(3n+3) { animation-delay: .11s; }
+  :global(:root:not([data-fx="off"])) .theatre[open] .sparks { display: contents; }
+  .sparks i {
+    position: absolute;
+    z-index: 5;
+    inset: 40% auto auto 50%;
+    width: .42rem;
+    aspect-ratio: 1;
+    background: #ffd78a;
+    pointer-events: none;
+    --drift: 7rem;
+    --rise: -3rem;
+    animation: spark .78s ease-out both;
+  }
+  .sparks i:nth-child(2n) { --drift: -6rem; background: #e5909d; }
+  .sparks i:nth-child(3n) { --rise: -5.3rem; animation-delay: .045s; }
+  .sparks i:nth-child(4n) { --drift: 2.5rem; background: #91d2b0; }
+  .sparks i:nth-child(5n) { --drift: -4.7rem; --rise: 2rem; }
+  .sparks i:nth-child(7n) { --drift: 4.9rem; --rise: -1.1rem; }
+}
+@media (max-width: 360px) { .sparks i { scale: .7; } }
+@keyframes darken { from { opacity: .15; } }
+@keyframes scene-in { from { transform: translateY(10px) scale(.975); } }
+@keyframes unfold { from { transform: scaleY(.85); } }
+@keyframes lift { from { transform: translateY(1%) scale(.94); opacity: .45; } }
+@keyframes crack { from { transform: none; } }
+@keyframes route-in { from { transform: translateX(-.4rem); opacity: .3; } }
+@keyframes spark { from { transform: scale(.4); opacity: .9; } to { transform: translate(var(--drift),var(--rise)) rotate(90deg) scale(.65); opacity: 0; } }
