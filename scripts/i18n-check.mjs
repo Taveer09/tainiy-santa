@@ -19,6 +19,7 @@ const groups = [
   ["src/app/rooms/[id]/room-entry.tsx", "useSaved"],
   ["src/product/board-copy.ts", "BOARD_COPY"],
   ["src/product/dashboard-copy.ts", "DASHBOARD_COPY"],
+  ["src/product/postal-writing-copy.ts", "POSTAL_WRITING_COPY"],
   ["src/product/room-copy.ts", "ROOM_COPY", ["ru"]],
   ["src/product/shell-copy.ts", "SHELL_COPY"],
   ["src/product/story-card.ts", "WORDS"],

@@ -158,6 +158,21 @@ async function postalDesk() {
   const c = await context(320, 740);
   try {
     const page = await c.newPage();
+    const assertions = [];
+    page.on("pageerror", error => assertions.push(error.name));
+    await visit(page, "/");
+    const postcard = page.locator("main button[data-postcard]");
+    await expect(postcard).toHaveAttribute("aria-expanded", "false");
+    await postcard.focus();
+    await postcard.press("Space");
+    await expect(postcard).toHaveAttribute("aria-expanded", "true");
+    await expect(postcard).toBeFocused();
+    const sampleId = await postcard.getAttribute("aria-controls");
+    assert.match(sampleId ?? "", /^[a-z][a-z0-9-]+$/);
+    await expect(page.locator("#" + sampleId)).toBeVisible();
+    await postcard.tap();
+    await expect(postcard).toHaveAttribute("aria-expanded", "false");
+    assert.deepEqual(assertions, []);
     await visit(page, "/rooms?mode=create");
     const form = page.locator("form.room-form");
     const route = page.locator(".dispatch-route");
