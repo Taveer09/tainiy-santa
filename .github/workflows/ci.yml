@@ -33,7 +33,7 @@ jobs:
         run: |
           shopt -s nullglob
           files=(tests/*.test.mjs tests/*.test.ts)
-          if (( ${#files[@]} )); then node --test "${files[@]}"; fi
+          if (( ${#files[@]} )); then node --test --test-concurrency=1 "${files[@]}"; fi
       - run: npm run build
       - name: Integration with isolated, synthetic databases
         run: npm run test:integration

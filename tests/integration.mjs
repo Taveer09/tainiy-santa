@@ -114,7 +114,14 @@ try {
   const { exchangeSmoke } = await import("./exchange.mjs");
   await exchangeSmoke(origin, roomsDb);
   const { qaSmoke } = await import("./v2-qa.mjs");
-  await qaSmoke(origin);
+  await qaSmoke(origin, {
+    prepareIndependentFixture: async () => {
+      // Each scenario represents a separate group of testers. Reset only the
+      // synthetic localhost creation counter in this in-memory database.
+      const key = createHash("sha256").update("create:local").digest("hex");
+      await roomsDb.query("delete from game.rate_limits where key=$1", [key]);
+    },
+  });
   assert.equal((await (await request("class", "GET", anna)).json()).canPreviewHorror, false);
   assert.equal((await request("rooms-overview")).status, 401);
   assert.equal((await request("rooms-overview", "GET", anna)).status, 404);

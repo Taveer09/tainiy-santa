@@ -91,7 +91,7 @@ export async function responsiveSmoke(base, options = {}) {
   return report;
 }
 
-export async function qaSmoke(base) {
+export async function qaSmoke(base, { prepareIndependentFixture = async () => {} } = {}) {
   const origin = localOrigin(base);
   // These are guest requests to the app’s normal user-facing API, never probes at a shared site.
   const freshRoom = "00000000-0000-4000-8000-000000000004";
@@ -112,9 +112,14 @@ export async function qaSmoke(base) {
         await page.screenshot({ path: path.join(screenshots, name + ".png"), animations: "disabled", fullPage: true });
       } : undefined;
       const { productBrowser } = await import("./product-browser.mjs");
+      await prepareIndependentFixture();
       await productBrowser(origin, browser, { checkRoom: true, capture });
       const { exchangeBrowser } = await import("./exchange-browser.mjs");
+      await prepareIndependentFixture();
       await exchangeBrowser(origin, browser, capture);
+      const { giftBrowser } = await import("./gift-browser.mjs");
+      await prepareIndependentFixture();
+      await giftBrowser(origin, browser);
     } finally {
       await browser.close();
     }
