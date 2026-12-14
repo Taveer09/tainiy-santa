@@ -4,13 +4,18 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from "re
 import { flushSync } from "react-dom";
 import type { Classmate, Message, RoomSummary, Thread, Wishlist } from "../contracts";
 import { api, RequestError } from "./request";
+import { boardCopy } from "../product/board-copy";
+import { ProductLanguage, useProductLocale } from "./locale";
+import type { ProductLocale } from "../product/locale";
+import { RoomCalendar } from "./rooms/room-calendar";
 import { InstalledInvitation, PushSettings } from "./push-settings";
 import { RoomsOverview } from "./rooms/overview";
 import { RoomManagement } from "./rooms/management";
 import { AsciiTree, Cipher, Entrance, Garland, Sprite, look, motionOn, useExchange } from "./scene";
 import { useHorrorPreviewPermission } from "./vinyl";
 
-const dateLabel = (date: string) => new Intl.DateTimeFormat("ru", { day: "numeric", month: "long", timeZone: "Asia/Oral" }).format(new Date(date));
+const locales = { ru: "ru-RU", kk: "kk-KZ", en: "en-GB" };
+const dateLabel = (date: string, locale: ProductLocale) => new Intl.DateTimeFormat(locales[locale], { day: "numeric", month: "long", timeZone: "Asia/Oral" }).format(new Date(date));
 const plural = (count: number, one: string, few: string, many: string) =>
   count % 10 === 1 && count % 100 !== 11 ? one : count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 12 || count % 100 > 14) ? few : many;
 type Roster = { me: { id: string; name: string }; members: Classmate[]; room?: RoomSummary; canPreviewHorror?: boolean; canViewRooms?: boolean };
@@ -26,6 +31,8 @@ function morph(update: () => void) {
 }
 
 function Composer({ label, action, send }: { label: string; action: string; send: (body: string, key: string) => Promise<void> }) {
+  const { locale } = useProductLocale();
+  const copy = boardCopy(locale);
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -49,12 +56,14 @@ function Composer({ label, action, send }: { label: string; action: string; send
     {error && <p role="alert" className="error">{error}</p>}
     <div className="composer-foot">
       <span className="count" aria-hidden="true">{body.length}/500</span>
-      <button className="primary" disabled={busy || !body.trim()}>{busy ? "Отправляем…" : action}</button>
+      <button className="primary" disabled={busy || !body.trim()}>{busy ? copy.sending : action}</button>
     </div>
   </form>;
 }
 
 function WishlistEditor({ initial, onSave, onDirty, persist }: { initial: Wishlist; onSave: (value: Wishlist) => void; onDirty: (dirty: boolean) => void; persist: (value: Wishlist) => Promise<Wishlist> }) {
+  const { locale } = useProductLocale();
+  const copy = boardCopy(locale);
   const [draft, setDraft] = useState(initial);
   const [saved, setSaved] = useState(initial);
   const [status, setStatus] = useState("");
@@ -74,7 +83,7 @@ function WishlistEditor({ initial, onSave, onDirty, persist }: { initial: Wishli
       setDraft(stored);
       setSaved(stored);
       onSave(stored);
-      setStatus("Вишлист сохранён");
+      setStatus(copy.saved);
       setSeals(count => count + 1);
     } catch (cause) {
       setStatus((cause as Error).message);
@@ -84,15 +93,15 @@ function WishlistEditor({ initial, onSave, onDirty, persist }: { initial: Wishli
     <fieldset disabled={busy}>
       <div className="sheet editor">
         {seals > 0 && !dirty && <span className="stamp" key={seals} aria-hidden="true"><Sprite name="star" /></span>}
-        {!draft.items.length && <p className="blank">Список пока пуст. Добавь первую идею.</p>}
+        {!draft.items.length && <p className="blank">{copy.emptyEditor}</p>}
         {draft.items.map((item, index) => <div className="idea" key={item.id}>
-          <div className="row"><strong>Идея {index + 1}</strong><button type="button" className="quiet" onClick={() => {
+          <div className="row"><strong>{copy.idea} {index + 1}</strong><button type="button" className="quiet" onClick={() => {
             setDraft({ ...draft, items: draft.items.filter(other => other.id !== item.id) });
-          }}>Удалить</button></div>
+          }}>{copy.remove}</button></div>
           {([
-            ["title", "Название", 120],
-            ["url", "Ссылка", 2048],
-            ["note", "Уточнение", 300],
+            ["title", copy.title, 120],
+            ["url", copy.url, 2048],
+            ["note", copy.note, 300],
           ] as const).map(([field, label, limit]) => <label key={field}>{label}
             <input type={field === "url" ? "url" : "text"} required={field === "title"} maxLength={limit} value={item[field] ?? ""} onChange={event => {
               const value = event.target.value;
@@ -103,15 +112,15 @@ function WishlistEditor({ initial, onSave, onDirty, persist }: { initial: Wishli
         <div className="row add">
           <button type="button" disabled={draft.items.length >= 12} onClick={() => {
             setDraft({ ...draft, items: [...draft.items, { id: crypto.randomUUID(), title: "" }] });
-          }}>+ Добавить идею</button>
+          }}>{copy.addIdea}</button>
           <span className="count" aria-hidden="true">{draft.items.length}/12</span>
         </div>
-        <label>Что лучше не дарить<textarea maxLength={500} value={draft.avoid} onChange={event => setDraft({ ...draft, avoid: event.target.value })} /></label>
-        <label className="check"><input type="checkbox" checked={draft.surprise} onChange={event => setDraft({ ...draft, surprise: event.target.checked })} /> Сюрприз тоже ок</label>
+        <label>{copy.avoid}<textarea maxLength={500} value={draft.avoid} onChange={event => setDraft({ ...draft, avoid: event.target.value })} /></label>
+        <label className="check"><input type="checkbox" checked={draft.surprise} onChange={event => setDraft({ ...draft, surprise: event.target.checked })} /> {copy.surprise}</label>
       </div>
       <div className="save">
-        <button className="primary">{busy ? "Сохраняем…" : "Сохранить вишлист"}</button>
-        <p role="status" data-kind={failed ? "err" : dirty ? "wait" : "ok"}>{failed ? status : dirty ? "Есть несохранённые изменения" : status}</p>
+        <button className="primary">{busy ? copy.saving : copy.save}</button>
+        <p role="status" data-kind={failed ? "err" : dirty ? "wait" : "ok"}>{failed ? status : dirty ? copy.unsaved : status}</p>
       </div>
     </fieldset>
   </form>;
@@ -123,6 +132,8 @@ const delays = [0, 50, 95, 135, 170, 200, 225, 245, 260];
 const recentWishlistWindow = 24 * 60 * 60 * 1000;
 
 function Envelopes({ roster, busy, opening, named, target, open }: { roster: Roster; busy: boolean; opening: string | null; named: string | null; target?: string; open: (member: Classmate) => void }) {
+  const { locale } = useProductLocale();
+  const copy = boardCopy(locale);
   const [intro] = useState(() => !hung);
   useEffect(() => { hung = true; }, []);
   const now = Date.now();
@@ -143,17 +154,19 @@ function Envelopes({ roster, busy, opening, named, target, open }: { roster: Ros
           <span className="flap" aria-hidden="true" />
           {member.updated && <span className="seal" aria-hidden="true"><Sprite name={emblem} /></span>}
           <strong>{member.name}</strong>
-          {member.id === roster.me.id && <span className="you"><span className="sr"> · </span>ты</span>}
-          {member.id === target && <span className="you target"><span className="sr"> · </span>ты даришь</span>}
+          {member.id === roster.me.id && <span className="you"><span className="sr"> · </span>{copy.youLower}</span>}
+          {member.id === target && <span className="you target"><span className="sr"> · </span>{copy.youGiveLower}</span>}
         </span>
-        <small>{recent ? <span className="wishlist-updated">Вишлист обновлён</span> :
-          member.updated ? dateLabel(member.updated) : "Пока без пожеланий"}</small>
+        <small>{recent ? <span className="wishlist-updated">{copy.updatedWishlist}</span> :
+          member.updated ? dateLabel(member.updated, locale) : copy.noWishes}</small>
       </span>
     </button>;
   })}</div>;
 }
 
 export function Board({ roomId, showRooms = false }: { roomId?: string; showRooms?: boolean }) {
+  const { locale } = useProductLocale();
+  const copy = boardCopy(locale);
   const request = useCallback<typeof api>((path, method, body, key) =>
     api(roomId ? `rooms/${roomId}/${path}` : path, method, body, key), [roomId]);
   const [roster, setRoster] = useState<Roster | null>(null);
@@ -179,16 +192,16 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
   const exchangeDate = roster?.room?.exchangeDate;
   const inRoom = Boolean(roster?.room);
   useExchange(!roster ? null : inRoom
-    ? exchangeDate ? { at: new Date(exchangeDate + "T00:00:00").getTime(), label: "до обмена", spoken: "До обмена подарками" } : null
-    : { at: Date.parse("2026-12-25T00:00:00+05:00"), label: "до обмена", spoken: "До обмена подарками 25 декабря по времени Орала" });
+    ? exchangeDate ? { at: new Date(exchangeDate + "T00:00:00").getTime(), label: copy.countdown, spoken: copy.countdownSpoken } : null
+    : { at: Date.parse("2026-12-25T00:00:00+05:00"), label: copy.countdown, spoken: copy.classCountdown });
 
   const roomTitle = roster?.room?.title;
   useEffect(() => {
     if (!roomTitle) return;
     const previous = document.title;
-    document.title = roomTitle + " · Тайный Санта";
+    document.title = roomTitle + " · " + copy.brand;
     return () => { document.title = previous; };
-  }, [roomTitle]);
+  }, [roomTitle, copy.brand]);
 
   /* The wishlist draft lives only in its form, so leaving it with unsaved edits asks first. */
   useEffect(() => {
@@ -197,7 +210,7 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
     return () => removeEventListener("beforeunload", warn);
   }, []);
   const mayLeave = () => {
-    if (unsaved.current && !confirm("В вишлисте есть несохранённые изменения. Уйти без сохранения?")) return false;
+    if (unsaved.current && !confirm(copy.confirmLeave)) return false;
     unsaved.current = false;
     return true;
   };
@@ -243,7 +256,7 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
   }, [roomId]);
 
   const navigate = useCallback(async (next: Screen) => {
-    if (unsaved.current && !confirm("В вишлисте есть несохранённые изменения. Уйти без сохранения?")) return;
+    if (unsaved.current && !confirm(copy.confirmLeave)) return;
     unsaved.current = false;
     await load(async () => {
       if (next === "wishlist") setWishlist(await request<Wishlist>("me/wishlist"));
@@ -252,7 +265,7 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
       setProfile(null);
       setConversation(null);
     });
-  }, [load, request]);
+  }, [load, request, copy.confirmLeave]);
 
   /* Mail and the room follow along by themselves while the tab is open; the refresh buttons stay as a fallback. */
   const live = useRef({ screen, thread: conversation?.thread.id, busy });
@@ -290,14 +303,14 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
   }, [roster, navigate]);
 
   if (roomId && !roster) return <main className="shell rooms-shell">
-    <a href="/rooms">← Комнаты</a>
-    <h1>{pending || "Тайный Санта"}</h1>
-    {initial && <p role="status">Открываем комнату…</p>}
-    {pending && <p role="status">Заявка отправлена. Комната откроется автоматически, когда организатор её подтвердит.</p>}
-    {guest && <p>Войди по коду комнаты или открой личную ссылку восстановления.</p>}
+    <a href="/rooms">{copy.rooms}</a>
+    <h1>{pending || copy.brand}</h1>
+    {initial && <p role="status">{copy.openingRoom}</p>}
+    {pending && <p role="status">{copy.pending}</p>}
+    {guest && <p>{copy.guest}</p>}
     {error && <div role="alert">
       <p className="error">{error}</p>
-      <button type="button" onClick={() => { setInitial(true); setError(""); setRefresh(value => value + 1); }}>Повторить</button>
+      <button type="button" onClick={() => { setInitial(true); setError(""); setRefresh(value => value + 1); }}>{copy.retry}</button>
     </div>}
   </main>;
 
@@ -305,20 +318,21 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
     /* Until the session check answers, only a neutral status shows, so a returning classmate never sees the pitch flash by. */
     const landing = showRooms && !initial && !error;
     return <Entrance
-      lede={landing ? "Новогодняя почта для своей группы: вишлисты в конвертах, анонимные вопросы Санте и жеребьёвка — на сайте или вживую." : undefined}
-      log={initial ? [["wait", "открываем почту"]] : error ? [["err", "почта не открылась"]] : landing ? [
-        ["step", "создай комнату и отправь ссылку группе"],
-        ["step", "каждый пишет письмо с желаниями"],
-        ["step", "после жеребьёвки читаешь письмо своего получателя и спрашиваешь анонимно"],
-      ] : [["wait", "ждём приглашение"]]}>
-      {initial ? <p role="status">Открываем почту…</p> : !landing && <p>Для входа открой личное приглашение от организатора.</p>}
-      {error && <p role="alert" className="error">{error} <button onClick={() => location.reload()}>Обновить</button></p>}
+      lede={landing ? copy.lede : undefined}
+      log={initial ? [["wait", copy.openingLog]] : error ? [["err", copy.failedLog]] : landing ? [
+        ["step", copy.createLog],
+        ["step", copy.letterLog],
+        ["step", copy.drawLog],
+      ] : [["wait", copy.waitingLog]]}>
+      {initial ? <p role="status">{copy.openingMail}</p> : !landing && <p>{copy.inviteNeeded}</p>}
+      {error && <p role="alert" className="error">{error} <button onClick={() => location.reload()}>{copy.refresh}</button></p>}
       {showRooms && !initial && <div className="room-links">
-        <a className="room-link primary" href="/rooms?mode=create">Создать комнату</a>
-        <a className="room-link" href="/rooms">Войти по коду</a>
+        <a className="room-link primary" href="/rooms?mode=create">{copy.createRoom}</a>
+        <a className="room-link" href="/rooms">{copy.joinCode}</a>
       </div>}
-      {landing && <p className="hint">Есть личная ссылка от организатора? Просто открой её — почта откроется сама.</p>}
+      {landing && <p className="hint">{copy.personalInvite}</p>}
       {guest && <InstalledInvitation />}
+      {showRooms && !initial && <ProductLanguage />}
     </Entrance>;
   }
 
@@ -341,24 +355,26 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
 
   return <>
     <header className="bar"><div className="bar-in">
-      <div className="brand" data-busy={busy || undefined}><Sprite name="flake" /> {room ? room.title : "Тайный Санта"}</div>
+      <div className="brand" data-busy={busy || undefined}><Sprite name="flake" /> {room ? room.title : copy.brand}</div>
       <button className="quiet" disabled={busy} onClick={() => mayLeave() && load(async () => {
         await request("session", "DELETE");
         location.replace(room ? "/rooms" : "/join");
-      })}>Выйти · {roster.me.name}</button>
+      })}>{copy.logout} · {roster.me.name}</button>
     </div></header>
     <main className="shell">
-      <nav aria-label="Разделы" className="tabs">
-        {([["class", room ? "Комната" : "Класс"], ["wishlist", "Мой вишлист"], ["mail", "Почта"]] as const).map(([id, label]) =>
+      <nav aria-label={copy.sections} className="tabs">
+        {([["class", room ? copy.room : copy.class], ["wishlist", copy.myWishlist], ["mail", copy.mail]] as const).map(([id, label]) =>
           <button key={id} aria-current={screen === id ? "page" : undefined} disabled={busy} onClick={() => navigate(id)}><span aria-hidden="true">~/</span>{label}</button>
         )}
+        <ProductLanguage />
       </nav>
       <Garland />
-      {room && <aside className="room-meta" aria-label="О комнате">
-        <a href="/rooms">← Комнаты</a>
-        {room.exchangeDate && <span>Обмен {new Intl.DateTimeFormat("ru", { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(room.exchangeDate))}</span>}
-        {room.budget && <span>Бюджет {room.budget}</span>}
-        <button type="button" className="quiet" onClick={() => setRefresh(value => value + 1)}>Обновить комнату</button>
+      {room && <aside className="room-meta" aria-label={copy.roomInfo}>
+        <a href="/rooms">{copy.rooms}</a>
+        {room.exchangeDate && <span>{copy.exchange} {new Intl.DateTimeFormat(locales[locale], { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(room.exchangeDate))}</span>}
+        {room.budget && <span>{copy.budget} {room.budget}</span>}
+        <RoomCalendar room={room} />
+        <button type="button" className="quiet" onClick={() => setRefresh(value => value + 1)}>{copy.refreshRoom}</button>
       </aside>}
       {room?.host && <RoomManagement room={room} onChange={() => {
         setScreen("class"); setProfile(null); setConversation(null);
@@ -366,51 +382,51 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
       }} onMembers={() => setRefresh(value => value + 1)} onClose={() => location.replace("/rooms")} />}
       {error && <p role="alert" className="error">{error}</p>}
       {screen === "class" && !profile && <>
-        {recipient && <section className="sheet recipient" aria-label="Твой получатель">
-          <p className="recipient-name">Ты даришь: <strong>{recipient.name}</strong></p>
+        {recipient && <section className="sheet recipient" aria-label={copy.recipient}>
+          <p className="recipient-name">{copy.youGive} <strong>{recipient.name}</strong></p>
           <p className="meta">{recipient.updated
-            ? `Это секрет до самого обмена. В письме — что ${recipient.name} хочет получить; спросить о подробностях можно анонимно.`
-            : "Письмо пока пустое. Загляни позже или спроси анонимно, что подарить."}</p>
-          <button type="button" className="primary" disabled={busy} onClick={() => openLetter(recipient)}>Открыть письмо</button>
+            ? copy.recipientHint.replace("{name}", () => recipient.name)
+            : copy.emptyHint}</p>
+          <button type="button" className="primary" disabled={busy} onClick={() => openLetter(recipient)}>{copy.openLetter}</button>
         </section>}
-        {room?.drawing && !room.drawn && !room.host && <p className="room-wait" role="status">Жеребьёвка ещё не прошла. Когда организатор её проведёт, здесь появится имя того, кому ты даришь.</p>}
+        {room?.drawing && !room.drawn && !room.host && <p className="room-wait" role="status">{copy.beforeDraw}</p>}
         <section className="masthead">
           <div>
-            <h1><span className="chevron" aria-hidden="true">&gt;</span>Письма с желаниями<span className="caret" aria-hidden="true" /></h1>
-            <p>Открой конверт, чтобы посмотреть вишлист {room ? "участника" : "одноклассника"}.</p>
-            <p className="tally">{roster.members.length} {plural(roster.members.length, "конверт", "конверта", "конвертов")} · {filled} с пожеланиями</p>
-            {mine && !mine.updated && <p className="nudge">Твоё письмо пока пустое — Санте не от чего оттолкнуться.{" "}
-              <button type="button" className="link" disabled={busy} onClick={() => navigate("wishlist")}>Заполнить вишлист →</button></p>}
+            <h1><span className="chevron" aria-hidden="true">&gt;</span>{copy.letters}<span className="caret" aria-hidden="true" /></h1>
+            <p>{room ? copy.openParticipant : copy.openClassmate}</p>
+            <p className="tally">{roster.members.length} {locale === "ru" ? plural(roster.members.length, copy.envelopes, copy.envelopesFew, copy.envelopesMany) : roster.members.length === 1 ? copy.envelopes : copy.envelopesMany} · {filled} {copy.withWishes}</p>
+            {mine && !mine.updated && <p className="nudge">{copy.nudge}{" "}
+              <button type="button" className="link" disabled={busy} onClick={() => navigate("wishlist")}>{copy.fillWishlist}</button></p>}
           </div>
           <AsciiTree />
         </section>
         <Envelopes roster={roster} busy={busy} opening={opening} named={named} target={recipient?.id} open={openLetter} />
       </>}
       {screen === "class" && profile && style && <section className="detail reading">
-        <button className="quiet back" onClick={() => morph(() => setProfile(null))}>← Все конверты</button>
+        <button className="quiet back" onClick={() => morph(() => setProfile(null))}>{copy.backEnvelopes}</button>
         <article className="sheet letter" data-tone={style.tone}>
           <span className="postmark" aria-hidden="true"><Sprite name={style.emblem} /></span>
           <h1>{profile.name}</h1>
-          <p className="meta">{profile.updated ? "Обновлено " + dateLabel(profile.updated) : "Вишлист пока пуст."}</p>
+          <p className="meta">{profile.updated ? copy.updated + " " + dateLabel(profile.updated, locale) : copy.emptyWishlist}</p>
           {profile.items.length > 0 && <ul className="wishes">{profile.items.map(item => <li key={item.id}>
             <Sprite name="star" className="tick" />
             <strong>{item.title}</strong>
             {item.note && <p>{item.note}</p>}
-            {item.url && <a href={item.url} target="_blank" rel="noreferrer">Открыть ссылку ↗</a>}
+            {item.url && <a href={item.url} target="_blank" rel="noreferrer">{copy.openLink}</a>}
           </li>)}</ul>}
-          {profile.surprise && <p className="rubber">Сюрприз тоже ок.</p>}
-          {profile.avoid && <div className="avoid"><strong>Что лучше не дарить</strong><p>{profile.avoid}</p></div>}
+          {profile.surprise && <p className="rubber">{copy.surprisePeriod}</p>}
+          {profile.avoid && <div className="avoid"><strong>{copy.avoid}</strong><p>{profile.avoid}</p></div>}
         </article>
         <div className="ask">
-          <Composer key={profile.id} label="Анонимный вопрос" action="Отправить вопрос" send={async (body, key) => {
+          <Composer key={profile.id} label={copy.anonQuestion} action={copy.sendQuestion} send={async (body, key) => {
             await request("threads", "POST", { recipientId: profile.id, body }, key);
             await navigate("mail");
           }} />
-          <p className="hint">Для получателя ты — «Анонимный Санта». У владельца базы есть технический доступ к переписке.</p>
+          <p className="hint">{copy.anonHint}</p>
         </div>
       </section>}
       {screen === "wishlist" && wishlist && <section className="detail">
-        <h1>Мой вишлист</h1>
+        <h1>{copy.myWishlist}</h1>
         <WishlistEditor initial={wishlist} onDirty={markUnsaved} persist={draft => request<Wishlist>("me/wishlist", "PUT", draft)} onSave={saved => {
           setWishlist(saved);
           setRoster(current => current && {
@@ -420,22 +436,22 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
       </section>}
       {screen === "mail" && <section className="detail">
         {!conversation ? <>
-          <div className="row head"><h1>Почта</h1><button className="quiet" disabled={busy} onClick={() => navigate("mail")}>Обновить</button></div>
+          <div className="row head"><h1>{copy.mail}</h1><button className="quiet" disabled={busy} onClick={() => navigate("mail")}>{copy.refresh}</button></div>
           <PushSettings request={request} />
-          {!threads.length && <p className="blank">Писем пока нет. Задать вопрос можно из чужого вишлиста.</p>}
+          {!threads.length && <p className="blank">{copy.emptyMail}</p>}
           {threads.length > 0 && <div className="threads">{threads.map(thread => <button className="thread" key={thread.id} disabled={busy} data-dir={thread.incoming ? "in" : "out"} onClick={() =>
             load(async () => setConversation(await request("threads/" + thread.id)))
-          }><span className="dir" aria-hidden="true">{thread.incoming ? "←" : "→"}</span><strong>{thread.name}</strong><small>{thread.incoming ? "Входящие" : "Отправленные"}</small></button>)}</div>}
+          }><span className="dir" aria-hidden="true">{thread.incoming ? "←" : "→"}</span><strong>{thread.name}</strong><small>{thread.incoming ? copy.inbox : copy.sent}</small></button>)}</div>}
         </> : <>
           <div className="row">
-            <button className="quiet back" disabled={busy} onClick={() => navigate("mail")}>← К письмам</button>
-            <button className="quiet" disabled={busy} onClick={() => load(async () => setConversation(await request("threads/" + conversation.thread.id)))}>Обновить</button>
+            <button className="quiet back" disabled={busy} onClick={() => navigate("mail")}>{copy.backMail}</button>
+            <button className="quiet" disabled={busy} onClick={() => load(async () => setConversation(await request("threads/" + conversation.thread.id)))}>{copy.refresh}</button>
           </div>
           <h1>{conversation.thread.incoming ? <Cipher text={conversation.thread.name} /> : conversation.thread.name}</h1>
           <div className="messages">{conversation.messages.map(message => <div key={message.id} className={message.mine ? "note mine" : "note"}>
-            <small>{message.mine ? "Ты" : conversation.thread.name}</small><p>{message.body}</p>
+            <small>{message.mine ? copy.you : conversation.thread.name}</small><p>{message.body}</p>
           </div>)}</div>
-          <Composer key={conversation.thread.id} label="Сообщение" action="Отправить" send={async (body, key) => {
+          <Composer key={conversation.thread.id} label={copy.message} action={copy.send} send={async (body, key) => {
             const path = "threads/" + conversation.thread.id;
             await request(path + "/messages", "POST", { body }, key);
             setConversation(await request(path));
