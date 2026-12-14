@@ -7,6 +7,7 @@ import { boardCopy } from "../../product/board-copy";
 import type { ProductLocale } from "../../product/locale";
 import { getRoomProgress, RECENT_ROOM_KEY, recentRoomPath, roomCalendarDays, type ProgressExchange, type RoomAction } from "../../product/room-dashboard";
 import { ProductLanguage } from "../locale";
+import { Sprite } from "../scene";
 import styles from "./room-dashboard.module.css";
 
 const lang = { ru: "ru-RU", kk: "kk-KZ", en: "en-GB" };
@@ -85,12 +86,12 @@ function DateBadge({ locale, value, zone, now, label }: {
   const date = new Date(value + "T00:00:00Z");
   if (!Number.isFinite(date.valueOf())) return null;
   const remaining = now ? roomCalendarDays(value, zone, new Date(now)) : null;
-  const display = new Intl.DateTimeFormat(lang[locale], { day: "numeric", month: "short", timeZone: "UTC" }).format(date);
+  const display = new Intl.DateTimeFormat(lang[locale], { day: "numeric", month: "long", timeZone: "UTC" }).format(date);
   const num = new Intl.NumberFormat(lang[locale]);
-  return <div className={styles.fact}>
+  return <div className={styles.date}>
     <dt>{label}</dt>
     <dd><time dateTime={value}>{display}</time>{remaining !== null &&
-      <span className={styles.remaining}> · {remaining > 0 ? t.days.replace("{days}", num.format(remaining)) : remaining === 0 ? t.today : t.past}</span>}</dd>
+      <span className={styles.remaining}>{remaining > 0 ? t.days.replace("{days}", num.format(remaining)) : remaining === 0 ? t.today : t.past}</span>}</dd>
   </div>;
 }
 
@@ -117,41 +118,42 @@ export function RoomDashboard({ room, members, me, exchange, locale, busy, onNex
   const num = new Intl.NumberFormat(lang[locale]);
   const canShowDates = room.exchangeDate || (room.drawDate && !room.drawn);
 
+  const copy = boardCopy(locale);
   return <section data-ux-dashboard data-ux-stage={phase} className={styles.dashboard} aria-labelledby="room-stage-heading">
-    <div className={styles.header}>
-      <div>
-        <p className={styles.kicker}><span aria-hidden="true">[&gt;]</span> {t.stageLabel}</p>
-        <h2 id="room-stage-heading">{t[phase]}</h2>
-      </div>
+    <div className={styles.next}>
+      <p className={styles.kicker}>{t.stageLabel}</p>
+      <h2 id="room-stage-heading">{t[phase]}</h2>
+      <p className={styles.hint}>{hint}</p>
+      <p className="sr">{t.next}</p>
+      <button type="button" className="primary" data-ux-next={action} disabled={busy} onClick={() => onNext(action)}>
+        {t[action]}<span aria-hidden="true">→</span>
+      </button>
+    </div>
+
+    {/* A receipt for this member, never a diagram of who gives to whom. */}
+    <div className={styles.receipt}>
+      <div className={styles.stamp} aria-hidden="true"><Sprite name="flake" /></div>
       {canShowDates && <dl className={styles.dates}>
         {!room.drawn && room.drawDate && <DateBadge locale={locale} value={room.drawDate} zone={room.timezone} now={now} label={t.drawDate} />}
         {room.exchangeDate && <DateBadge locale={locale} value={room.exchangeDate} zone={room.timezone} now={now} label={t.exchangeDate} />}
       </dl>}
-    </div>
-    <div className={styles.layout}>
-      <div className={styles.next}>
-        <p className={styles.kicker}>{t.next}</p>
-        <p className={styles.hint}>{hint}</p>
-        <button type="button" className="primary" data-ux-next={action} disabled={busy} onClick={() => onNext(action)}>{t[action]}</button>
+      <div className={styles.meter}>
+        <span id="room-wishlist-progress-label">{t.saved}</span>
+        <strong key={saved + ":" + approved}>{num.format(saved)}/{num.format(approved)}</strong>
+        <progress aria-labelledby="room-wishlist-progress-label" data-ux-progress value={saved} max={Math.max(1, approved)} />
       </div>
-      <div className={styles.stats}>
-        <div className={styles.meter}>
-          <span id="room-wishlist-progress-label">{t.saved}</span>
-          <span>{num.format(saved)}/{num.format(approved)}</span>
-          <progress aria-labelledby="room-wishlist-progress-label" data-ux-progress value={saved} max={Math.max(1, approved)} />
-        </div>
-        <dl className={styles.facts}>
-          <div className={styles.fact}><dt>{t.ownWishlist}</dt><dd>{ownSaved ? t.readyList : t.notReadyList}</dd></div>
-          {exchange && <>
-            <div className={styles.fact}><dt>{t.myGift}</dt><dd>{t[exchange.sent]}</dd></div>
-            <div className={styles.fact}><dt>{t.giftForMe}</dt><dd>{t[exchange.incoming]}</dd></div>
-          </>}
-          {room.host && exchange?.totals && <div className={styles.fact}>
-            <dt>{t.arrival}</dt><dd>{num.format(exchange.totals.received)}/{num.format(exchange.totals.total)}</dd>
-          </div>}
-          {room.drawing && <div className={styles.fact}><dt>{t.revealLabel}</dt><dd>{reveal}</dd></div>}
-        </dl>
-      </div>
+      <dl className={styles.facts}>
+        {room.budget && <div><dt>{copy.budget}</dt><dd>{room.budget}</dd></div>}
+        <div><dt>{t.ownWishlist}</dt><dd>{ownSaved ? t.readyList : t.notReadyList}</dd></div>
+        {exchange && <>
+          <div><dt>{t.myGift}</dt><dd>{t[exchange.sent]}</dd></div>
+          <div><dt>{t.giftForMe}</dt><dd>{t[exchange.incoming]}</dd></div>
+        </>}
+        {room.host && exchange?.totals && <div>
+          <dt>{t.arrival}</dt><dd>{num.format(exchange.totals.received)}/{num.format(exchange.totals.total)}</dd>
+        </div>}
+        {room.drawing && <div><dt>{t.revealLabel}</dt><dd>{reveal}</dd></div>}
+      </dl>
     </div>
   </section>;
 }

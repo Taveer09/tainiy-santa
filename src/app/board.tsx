@@ -13,6 +13,7 @@ import { RoomDashboard, RoomHomeControls } from "./rooms/room-dashboard";
 import dashboardStyles from "./rooms/room-dashboard.module.css";
 import { api, RequestError } from "./request";
 import { boardCopy } from "../product/board-copy";
+import { ROOM_COPY } from "../product/room-copy";
 import { ProductLanguage, useProductLocale } from "./locale";
 import type { ProductLocale } from "../product/locale";
 import { RoomCalendar } from "./rooms/room-calendar";
@@ -428,9 +429,32 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
     focusBoard("room-exchange");
   };
 
+  const isRoomBoard = room && screen === "class" && !profile;
+  const RoomTitle = isRoomBoard ? "h1" : "div";
+  const LetterHeading = room ? "h2" : "h1";
+  const splitDesk = isRoomBoard && room.host && !room.drawn;
+
+  const letterBoard = screen === "class" && !profile && <>
+    <section className="masthead">
+      <div>
+        <LetterHeading id="room-envelope-heading" tabIndex={-1} className={dashboardStyles.jump}><span className="chevron" aria-hidden="true">&gt;</span>{copy.letters}<span className="caret" aria-hidden="true" /></LetterHeading>
+        <p>{room ? copy.openParticipant : copy.openClassmate}</p>
+        <p className="tally">{roster.members.length} {locale === "ru" ? plural(roster.members.length, copy.envelopes, copy.envelopesFew, copy.envelopesMany) : roster.members.length === 1 ? copy.envelopes : copy.envelopesMany} · {filled} {copy.withWishes}</p>
+        {mine && !mine.updated && <p className="nudge">{copy.nudge}{" "}
+          <button type="button" className="link" disabled={busy} onClick={() => navigate("wishlist")}>{copy.fillWishlist}</button></p>}
+      </div>
+      <AsciiTree />
+    </section>
+    <Envelopes roster={roster} busy={busy} opening={opening} named={named} target={recipient?.id} open={openLetter} />
+  </>;
+
   return <>
-    <header className="bar"><div className="bar-in">
-      <div className="brand" data-busy={busy || undefined}><Sprite name="flake" /> {room ? room.title : copy.brand}</div>
+    {room && <Garland />}
+    <header className={room ? "bar " + dashboardStyles.mast : "bar"}><div className="bar-in">
+      {room ? <div className={dashboardStyles.title}>
+        <span className={dashboardStyles.role}><Sprite name="flake" />{copy.brand} / {room.host ? ROOM_COPY[locale].hostLabel : ROOM_COPY[locale].memberLabel}</span>
+        <RoomTitle className="brand" data-busy={busy || undefined}>{room.title}</RoomTitle>
+      </div> : <div className="brand" data-busy={busy || undefined}><Sprite name="flake" /> {copy.brand}</div>}
       <button className="quiet" disabled={busy} onClick={() => mayLeave() && load(async () => {
         await request("session", "DELETE");
         if (room) {
@@ -440,28 +464,29 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
         location.replace(room ? "/rooms" : "/join");
       })}>{copy.logout} · {roster.me.name}</button>
     </div></header>
-    <main className="shell">
+    <main className={room ? "shell " + dashboardStyles.room : "shell"}>
       <nav aria-label={copy.sections} className="tabs" style={{ flexWrap: "wrap" }}>
         {([["class", room ? copy.room : copy.class], ["wishlist", copy.myWishlist], ["mail", copy.mail]] as const).map(([id, label]) =>
           <button key={id} aria-current={screen === id ? "page" : undefined} disabled={busy} onClick={() => navigate(id)}><span aria-hidden="true">~/</span>{label}</button>
         )}
         <ProductLanguage />
       </nav>
-      <Garland />
+      {!room && <Garland />}
       {room && <aside className="room-meta" aria-label={copy.roomInfo}>
         <a href="/rooms">{copy.rooms}</a>
         {room.exchangeDate && (screen !== "class" || profile) && <span>{copy.exchange} {new Intl.DateTimeFormat(locales[locale], { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(room.exchangeDate))}</span>}
-        {room.budget && <span>{copy.budget} {room.budget}</span>}
+        {room.budget && !isRoomBoard && <span>{copy.budget} {room.budget}</span>}
         <RoomCalendar room={room} />
         <button type="button" className="quiet" onClick={() => {
           refreshRoster();
           if (room.host) setManagementRefresh(value => value + 1);
         }}>{copy.refreshRoom}</button>
       </aside>}
-      {room && screen === "class" && !profile && <RoomDashboard room={room} members={roster.members} me={roster.me.id}
+      {room && isRoomBoard && <RoomDashboard room={room} members={roster.members} me={roster.me.id}
         exchange={progress?.roomId === roomId && progress?.member === roster.me.id ? progress.view : undefined}
         locale={locale} busy={busy} onNext={nextAction} />}
-      {room?.host && <div id="room-organizer" tabIndex={-1} className={dashboardStyles.jump}><RoomManagement key={room.id + ":" + roster.me.id} room={room} refresh={managementRefresh} onChange={() => {
+      {error && <p role="alert" className="error">{error}</p>}
+      {room?.host && <div data-sorting-desk={splitDesk || undefined} id="room-organizer" tabIndex={-1} className={dashboardStyles.jump}><RoomManagement key={room.id + ":" + roster.me.id} room={room} refresh={managementRefresh} onChange={() => {
         setScreen("class"); setProfile(null); setConversation(null);
         refreshRoster();
       }} onMembers={refreshRoster} onClose={() => {
@@ -469,7 +494,6 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
         location.replace("/rooms");
       }} /></div>}
       {room && <PersonalRecovery key={room.id + ":" + roster.me.id} roomId={room.id} locale={locale} host={room.host} />}
-      {error && <p role="alert" className="error">{error}</p>}
       {screen === "class" && !profile && <>
         {recipient && <section className="sheet recipient" aria-label={copy.recipient}>
           <p className="recipient-name">{copy.youGive} <strong>{recipient.name}</strong></p>
@@ -481,17 +505,7 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
         {room?.drawn && recipient && <div id="room-exchange" tabIndex={-1} className={dashboardStyles.jump}>
           <ExchangePanel key={room.id + ":" + roster.me.id} room={room} me={roster.me} members={roster.members} onViewChange={rememberProgress} />
         </div>}
-        <section className="masthead">
-          <div>
-            <h1 id="room-envelope-heading" tabIndex={-1} className={dashboardStyles.jump}><span className="chevron" aria-hidden="true">&gt;</span>{copy.letters}<span className="caret" aria-hidden="true" /></h1>
-            <p>{room ? copy.openParticipant : copy.openClassmate}</p>
-            <p className="tally">{roster.members.length} {locale === "ru" ? plural(roster.members.length, copy.envelopes, copy.envelopesFew, copy.envelopesMany) : roster.members.length === 1 ? copy.envelopes : copy.envelopesMany} · {filled} {copy.withWishes}</p>
-            {mine && !mine.updated && <p className="nudge">{copy.nudge}{" "}
-              <button type="button" className="link" disabled={busy} onClick={() => navigate("wishlist")}>{copy.fillWishlist}</button></p>}
-          </div>
-          <AsciiTree />
-        </section>
-        <Envelopes roster={roster} busy={busy} opening={opening} named={named} target={recipient?.id} open={openLetter} />
+        {room ? <div className={dashboardStyles.letters} data-sorting-desk={splitDesk || undefined}>{letterBoard}</div> : letterBoard}
       </>}
       {screen === "class" && profile && style && <section className="detail reading">
         <button className="quiet back" onClick={() => morph(() => setProfile(null))}>{copy.backEnvelopes}</button>
