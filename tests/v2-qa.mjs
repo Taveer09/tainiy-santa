@@ -103,7 +103,22 @@ export async function qaSmoke(base) {
   }
   console.log("Passed: guest privacy/cache headers for legacy class and rooms");
   if (process.argv.includes("--browser")) {
-    return responsiveSmoke(origin, { screenshots: process.env.SANTA_SCREENSHOTS });
+    const screenshots = process.env.SANTA_SCREENSHOTS;
+    const layouts = await responsiveSmoke(origin, { screenshots });
+    const browser = await chromium.launch({ executablePath: process.env.SANTA_CHROMIUM });
+    try {
+      const capture = screenshots ? async (page, name) => {
+        assert.match(name, /^[a-z0-9-]+$/i);
+        await page.screenshot({ path: path.join(screenshots, name + ".png"), animations: "disabled", fullPage: true });
+      } : undefined;
+      const { productBrowser } = await import("./product-browser.mjs");
+      await productBrowser(origin, browser, { checkRoom: true, capture });
+      const { exchangeBrowser } = await import("./exchange-browser.mjs");
+      await exchangeBrowser(origin, browser, capture);
+    } finally {
+      await browser.close();
+    }
+    return layouts;
   }
 }
 
