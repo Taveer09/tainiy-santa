@@ -370,3 +370,17 @@
 .postcard[aria-expanded="true"] .art .lamplight,
 .postcard[aria-expanded="true"] .art .snow i,
 .postcard[aria-expanded="true"] .art .meteor { animation-play-state: paused !important; }
+
+/* Both states are explicit: WebKit can keep the previously hidden grid face
+   when its visibility is only inherited after the card is turned. */
+.postcard[aria-expanded="true"] .back,
+.postcard[aria-expanded="false"] .front { visibility: visible; }
+@media (prefers-reduced-motion: reduce) {
+  .postcard[aria-expanded] :is(.front, .back) {
+    transform: none; transition: none; backface-visibility: visible;
+  }
+}
+:global(html[data-fx="off"]) .postcard[aria-expanded] :is(.front, .back),
+:global(html[data-motion="lite"]) .postcard[aria-expanded] :is(.front, .back) {
+  transform: none; transition: none; backface-visibility: visible;
+}
