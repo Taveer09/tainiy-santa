@@ -23,6 +23,9 @@ export type RoomSummary = {
   id: string;
   title: string;
   exchangeDate: string | null;
+  drawDate?: string | null;
+  timezone?: string;
+  revealed?: boolean;
   budget: string;
   drawing: boolean;
   joining: boolean;
