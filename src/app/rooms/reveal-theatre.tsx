@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { ExchangeView } from "../../exchange-contracts";
 import type { ProductLocale } from "../../product/locale";
 import styles from "./reveal-theatre.module.css";
@@ -35,6 +35,8 @@ export function RevealTheatre({ view, locale }: {
   const name = useRef<HTMLHeadingElement>(null);
   const seal = useRef<HTMLButtonElement>(null);
   const focusStory = useRef(false);
+  const flourish = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(flourish.current), []);
   const title = useId();
   const [opened, setOpened] = useState(false);
   const [seen, setSeen] = useState(false);
@@ -55,8 +57,13 @@ export function RevealTheatre({ view, locale }: {
     if (opened) return;
     setOpened(true);
     setSeen(true);
-    cue("seal");
-    cue("reveal");
+    if (document.documentElement.dataset.fx === "off" || matchMedia("(prefers-reduced-motion: reduce)").matches) cue("reveal");
+    else {
+      cue("seal");
+      flourish.current = window.setTimeout(() => {
+        if (dialog.current?.open) cue("reveal");
+      }, 180);
+    }
     requestAnimationFrame(() => name.current?.focus({ preventScroll: true }));
   }
 
@@ -67,6 +74,7 @@ export function RevealTheatre({ view, locale }: {
   }
 
   function restoreFocus() {
+    window.clearTimeout(flourish.current);
     // Stories generation and download are never performed by the ceremony itself.
     const target = focusStory.current
       ? dialog.current?.closest(".exchange-panel")?.querySelector<HTMLElement>("[data-story-card] button, [data-story-card] a")
