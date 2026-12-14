@@ -1,0 +1,287 @@
+/* The post office: status lights and perforations, never an extra modal or timer. */
+:root { --ux-duration: 180ms; }
+
+/* A printed route for creation. The numbers are not buttons. */
+.santa-steps {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.3fr;
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1.2rem;
+}
+.santa-steps li {
+  position: relative;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: .35rem;
+  min-width: 0;
+  color: var(--dim);
+  text-align: center;
+  font: 500 .8rem/1.35 var(--mono);
+}
+.santa-steps strong { font-weight: inherit; overflow-wrap: anywhere; }
+.santa-steps li::before, .santa-steps li::after {
+  content: "";
+  position: absolute;
+  inset-block-start: .9rem;
+  width: calc(50% - 1.25rem);
+  border-top: 2px dotted var(--rule-hi);
+}
+.santa-steps li::before { left: 0; }
+.santa-steps li::after { right: 0; }
+.santa-steps li:first-child::before, .santa-steps li:last-child::after { content: none; }
+.santa-steps li[data-done="true"]::before,
+.santa-steps li[data-done="true"]::after,
+.santa-steps [aria-current="step"]::before { border-top: 2px solid var(--green); }
+.santa-steps li > span {
+  display: grid;
+  place-items: center;
+  width: 2.15rem;
+  height: 1.85rem;
+  background: var(--field);
+  border: 1px solid var(--rule-hi);
+  border-radius: 2px;
+  font-variant-numeric: tabular-nums;
+}
+.santa-steps [aria-current="step"] { color: var(--amber); font-weight: 700; }
+.santa-steps [aria-current="step"] > span {
+  border-color: var(--amber);
+  background: var(--amber);
+  color: var(--amber-ink);
+}
+.santa-steps [data-done="true"] > span { position: relative; font-size: 0; border-color: var(--green); }
+.santa-steps [data-done="true"] > span::before {
+  content: "";
+  position: absolute;
+  width: .9rem;
+  height: .5rem;
+  border: solid var(--green);
+  border-width: 0 0 3px 3px;
+  transform: translateY(-.1rem) rotate(-45deg);
+}
+@media (max-width: 360px) {
+  .santa-steps li { font-size: .75rem; }
+}
+
+/* This is the native, labelled meter, not a count animated from zero. */
+progress[data-ux-progress] {
+  display: block;
+  width: 100%;
+  height: .55rem;
+  accent-color: var(--green);
+}
+@media (forced-colors: none) {
+  progress[data-ux-progress][value] {
+    appearance: none;
+    --segments: repeating-linear-gradient(90deg, var(--green) 0 7px, transparent 7px 9px);
+    border: 0;
+    background: var(--rule);
+  }
+  progress[data-ux-progress]::-webkit-progress-bar { background: var(--rule); }
+  progress[data-ux-progress]::-webkit-progress-value { background: var(--segments); }
+  progress[data-ux-progress]::-moz-progress-bar { background: var(--segments); }
+}
+
+/* Keep the tab itself stable even for rapid keyboard entry and long translations. */
+.tabs > button { position: relative; }
+.tabs > button:is([aria-current="page"], [aria-pressed="true"])::after {
+  content: "";
+  position: absolute;
+  inset: auto .7rem .13rem;
+  height: 2px;
+  background: currentColor;
+  pointer-events: none;
+}
+.tabs > button:focus-visible { z-index: 1; outline-color: var(--cyan); }
+.threads > .thread:focus-visible { outline-offset: -4px; }
+:where(.room-form, .invite, .keep, .exchange-chat) label:focus-within { color: var(--ink); }
+:where(.room-form, .invite, .keep, .exchange-chat) :is(input, select, textarea):focus-visible {
+  outline-color: var(--cyan);
+  outline-offset: 2px;
+}
+.room-form input[aria-invalid="true"] { outline: 2px solid var(--error); }
+:where(.invite, .exchange-lane) button[aria-expanded="true"] { border-color: var(--cyan); color: var(--cyan); }
+.invite .room-fields > label { display: flex; flex-direction: column; min-width: 0; }
+.invite .room-fields input { flex: 1; }
+[data-room-invite-qr]:not([hidden]) {
+  display: flex;
+  flex: 1 1 100%;
+  order: 1;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .4rem 1rem;
+  padding-top: .8rem;
+  border-top: 1px dashed var(--rule-hi);
+}
+[data-room-invite-qr] svg { display: block; max-width: 100%; height: auto; }
+.room-code-dialog { border-block-start: 3px solid var(--amber); }
+.room-code-heading h2 { color: var(--amber); font: 600 2rem/1.1 var(--display); }
+:where(.invite, .keep, .room-management, .save, .exchange-panel) [data-kind="ok"][role="status"]:not(:empty) {
+  color: var(--green);
+  overflow-wrap: anywhere;
+}
+/* Horror replaces the dark wax with pale coral. White text on that wax disappears. */
+html[data-horror="on"] .sheet .primary,
+html[data-horror="on"] .sheet .primary:hover:not(:disabled) {
+  color: var(--amber-ink);
+  border-color: var(--amber);
+  background: var(--amber);
+}
+
+/* Two postal routes. Sending and receiving are not successive tasks. */
+.exchange-panel { overflow-wrap: anywhere; }
+.exchange-panel :where(.room-actions > *, .composer-foot > *, input, button, select, textarea) {
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.exchange-panel :where(h2, h3, p) { text-wrap: pretty; }
+.exchange-lanes {
+  display: grid;
+  align-items: start;
+  gap: 1rem;
+  margin-block: 1rem;
+}
+@media (min-width: 46rem) {
+  .exchange-lanes:not(:has(.exchange-chat)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.exchange-lane {
+  --route: var(--cyan);
+  min-width: 0;
+  border-top: 1px dashed var(--rule-hi);
+  padding-block-start: .9rem;
+}
+.exchange-lane[data-side="santa"] { --route: var(--amber); }
+.exchange-lane h3 {
+  margin: 0 0 .45rem;
+  font: 700 1rem/1.4 var(--mono);
+}
+.exchange-lane h3::before {
+  content: "";
+  display: inline-block;
+  margin-inline-end: .65rem;
+  width: .95rem;
+  height: .75rem;
+  background: var(--route);
+  clip-path: polygon(0 40%,60% 40%,60% 20%,40% 20%,40% 0,65% 0,65% 20%,85% 20%,85% 40%,100% 40%,100% 60%,85% 60%,85% 80%,65% 80%,65% 100%,40% 100%,40% 80%,60% 80%,60% 60%,0 60%);
+}
+.exchange-lane[data-side="santa"] h3::before { transform: scaleX(-1); }
+.exchange-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .3rem .6rem;
+  color: var(--route);
+  font: 500 .85rem/1.45 var(--mono);
+}
+.exchange-steps { display: inline-flex; gap: 3px; }
+.exchange-steps i { width: .74rem; height: .45rem; border: 1px solid var(--rule-hi); }
+.exchange-steps i[data-current="true"] { border-color: currentColor; background: currentColor; }
+.exchange-lane > .room-actions { margin-bottom: 0; }
+.exchange-chat {
+  margin-block-start: .85rem;
+  border-inline-start: 2px solid var(--route);
+  padding-inline-start: clamp(.65rem, 2vw, 1rem);
+}
+.exchange-chat .messages { margin-block: .65rem; padding: .3rem .45rem .7rem .1rem; }
+.exchange-chat .blank { margin: 0; max-width: 48ch; font-size: .9rem; }
+.exchange-chat .composer-foot { flex-wrap: wrap; }
+.exchange-chat .composer-foot [role="status"]:not([data-kind])::before { content: none; }
+.exchange-lane .note { overflow-wrap: anywhere; }
+.exchange-lane img, .exchange-story img { display: block; max-width: 100%; height: auto; object-fit: contain; }
+.exchange-finale, .exchange-story { border-top: 1px dashed var(--rule-hi); padding-top: .7rem; margin-top: 1rem; }
+.exchange-story img { box-shadow: .25rem .25rem var(--rule-hi); margin-block: .8rem 1rem; }
+.exchange-story > [role="status"]:not(:empty) { display: block; text-wrap: balance; }
+@media (min-width: 42rem) {
+  .exchange-story:has(> img) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: 1.5rem;
+  }
+  .exchange-story > img { grid-column: 1; grid-row: 1 / 4; }
+  .exchange-story > [role="alert"] { grid-column: 1 / -1; }
+}
+.exchange-reveal { max-width: min(40rem, 100%); margin-block: 1.1rem; }
+.exchange-reveal .recipient-name strong { display: block; margin: .3rem 0; }
+.exchange-reveal + details ol { padding-inline-start: 2rem; }
+.exchange-reveal + details li { padding-block: .3rem; }
+.exchange-reveal + details li::marker { font-variant-numeric: tabular-nums; color: var(--dim); }
+
+[role="status"][data-kind="ok"]:not(:empty)::before { display: inline-block; }
+
+/* A little travel on a key, the flap lifting, a single stamped acknowledgement.
+   No staggered entrance for instructions: all actions are usable on first paint. */
+.welcome .boot [data-kind="step"] { animation: none; }
+:where(.welcome, .rooms-shell, .exchange-panel, .invite, .save) .primary,
+button[data-ux-next] {
+  box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--amber-ink) 26%, transparent);
+}
+[role="status"][data-kind="info"]::before { content: none; }
+@media (hover: hover) and (pointer: fine) {
+  .room-link.primary:hover { background: var(--amber-hi); border-color: var(--amber-hi); }
+  .room-link:not(.primary):hover { border-color: var(--amber); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-fx="off"]) .room-link {
+    transition: background-color 120ms, border-color 120ms, color 120ms, transform 120ms var(--ease);
+  }
+  :root:not([data-fx="off"]) :is(.primary:not(:disabled), .room-link, button[data-ux-next]:enabled):active {
+    transform: translateY(1px);
+    transition-duration: 55ms;
+  }
+  :root:not([data-fx="off"]) .primary:not(:disabled):active {
+    box-shadow: inset 0 2px 0 color-mix(in srgb, var(--amber-ink) 25%, transparent);
+  }
+  :root:not([data-fx="off"]) .tabs > button:is([aria-current="page"], [aria-pressed="true"])::after,
+  :root:not([data-fx="off"]) .santa-steps [aria-current="step"]::before {
+    transform-origin: left;
+    animation: postal-route var(--ux-duration) var(--ease);
+  }
+  :root:not([data-fx="off"]) .santa-steps :is([aria-current="step"], [data-done="true"]) > span,
+  :root:not([data-fx="off"]) .exchange-steps i[data-current="true"],
+  :root:not([data-fx="off"]) [role="status"][data-kind="ok"]:not(:empty)::before {
+    animation: postal-stamp 210ms var(--ease);
+  }
+  :root:not([data-fx="off"]) :is(.room-code-dialog[open], .exchange-chat, .confirm, [data-room-invite-qr]:not([hidden])),
+  :root:not([data-fx="off"]) .santa-setup > fieldset,
+  :root:not([data-fx="off"]) .letter .postmark {
+    animation: postal-arrive var(--ux-duration) var(--ease);
+  }
+  :root:not([data-fx="off"]) progress[data-ux-progress]::-webkit-progress-value { transition: width 250ms var(--ease); }
+  :root:not([data-fx="off"]) .envelope[data-state="sealed"] .flap {
+    transform-origin: top;
+    transition: transform var(--ux-duration) var(--ease);
+  }
+  :root:not([data-fx="off"]) .envelope[data-state="sealed"]:is(:focus-visible, [data-opening]) .flap {
+    transform: perspective(8rem) rotateX(32deg);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    :root:not([data-fx="off"]) .envelope[data-state="sealed"]:hover:enabled .flap {
+      transform: perspective(8rem) rotateX(21deg);
+    }
+  }
+}
+@keyframes postal-route { from { transform: scaleX(.12); } }
+@keyframes postal-stamp {
+  from { opacity: .72; scale: 1.12; }
+  65% { scale: .96; }
+}
+@keyframes postal-arrive { from { opacity: .75; translate: 0 .25rem; } }
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --ux-duration: 0ms; }
+  ::view-transition-group(letter), ::view-transition-new(root), ::view-transition-old(root) {
+    animation-duration: .01ms;
+  }
+}
+:root[data-fx="off"] { --ux-duration: 0ms; }
+@media (forced-colors: active) {
+  .santa-steps [aria-current="step"] > span, .tabs > button:is([aria-current="page"], [aria-pressed="true"]) {
+    outline: 2px solid Highlight;
+    outline-offset: -3px;
+  }
+  .exchange-steps i[data-current="true"] { border: 3px solid Highlight; }
+  .choice input { appearance: auto; }
+}
