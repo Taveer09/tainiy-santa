@@ -6,7 +6,7 @@ import type { Classmate, RoomSummary } from "../../contracts";
 import type { ChatView, ExchangeSide, ExchangeView, GiftView } from "../../exchange-contracts";
 import { useProductLocale } from "../locale";
 import { api, RequestError } from "../request";
-import { motionOn } from "../scene";
+import styles from "./ceremony.module.css";
 
 const StoryCard = dynamic(() => import("./story-card").then(mod => mod.StoryCard));
 
@@ -184,15 +184,18 @@ function Chat({ path, side, open, t }: { path: string; side: ExchangeSide; open:
   if (!open) return null;
   const santa = side === "santa";
   return <section className="exchange-chat" aria-label={santa ? t.mySanta : t.myRecipient}>
-    <p className="hint">{t.private}</p>
-    <div className="messages" ref={end} role="log" aria-label={santa ? t.mySanta : t.myRecipient}
+    <div className={styles.postAddress}>
+      <strong>{santa ? t.mySanta : t.myRecipient}</strong>
+      <p className="hint">{t.private}</p>
+    </div>
+    <div className="messages" ref={end} role="log" tabIndex={0} aria-label={santa ? t.mySanta : t.myRecipient}
       style={{ maxHeight: "min(17rem, 35dvh)", overflowY: "auto" }}
       onScroll={event => {
         const box = event.currentTarget;
         stick.current = !page && box.scrollHeight - box.scrollTop - box.clientHeight < 32;
       }}>
       {!history ? !readError && <small aria-busy>{t.loading}</small> :
-        !history.messages.length ? <p className="blank">{t.blank} {santa ? t.toSanta : t.toRecipient}</p> :
+        !history.messages.length ? <p className="blank"><strong>{t.blank}</strong> {santa ? t.toSanta : t.toRecipient}</p> :
         history.messages.map((message, i) => <div className={message.mine ? "note mine" : "note"} key={i}>
           <small>{message.mine ? t.mine : t[side]}</small><p>{message.body}</p>
         </div>)}
@@ -306,25 +309,62 @@ function Thanks({ t, gift, save, busy }: { t: Copy; gift: GiftView; save: Save; 
   </details>;
 }
 
+/** Pixel postage, drawn here so no image or font fetch can hold up a reveal. */
+function Envelope({ opened = false }: { opened?: boolean }) {
+  return <svg className={styles.envelope} viewBox="0 0 86 58" shapeRendering="crispEdges" aria-hidden="true">
+    <path fill="#613936" d="M15 21h56v34H15z" />
+    {opened && <>
+      <path fill="#d29b5a" d="M15 21L43 3l28 18v25H15z" />
+      <path fill="#955444" d="M15 21h56v28H15z" />
+      <g className={styles.letter}>
+        <path fill="#fff5d9" d="M21 14h44v31H21z" />
+        <path fill="#427868" d="M24 16h4v2h-4zm7 0h4v2h-4zm20 0h4v2h-4zm7 0h4v2h-4z" />
+        <path fill="#ca3932" d="M37 22h2v-2h4v2h2v-2h4v2h2v5h-2v2h-2v2h-2v2h-2v-2h-2v-2h-2v-2h-2z" />
+      </g>
+    </>}
+    <path fill="#edc07a" d="M15 21l28 19 28-19v32H15z" />
+    <path fill="#f7dfa1" d="M16 52l27-18 27 18z" />
+    <path fill="#b37b4d" d="M16 50l18-13v2L16 52zm54 0L52 37v2l18 13z" />
+    {!opened && <path fill="#fff2cc" d="M15 21h56L43 41z" />}
+    <g className={opened ? styles.breakSeal : undefined}>
+      <g><path fill="#a72229" d="M44 32h-7v2h-2v2h-1v8h2v2h2v2h6v-6h-2v-3h2z" />
+        <path fill="#ec5140" d="M37 35h5v2h-4v5h-2v-6h1z" /></g>
+      <g><path fill="#a72229" d="M44 32h5v2h2v2h1v8h-2v2h-2v2h-4v-6h-2v-3h2z" />
+        <path fill="#711e28" d="M44 44h3v-2h2v-4h2v5h-2v2h-5z" /></g>
+    </g>
+    <g className={styles.stars} fill="#e4a03c">
+      <path d="M7 23h2v5h4v2H9v5H7v-5H3v-2h4zm68-12h2v4h3v2h-3v4h-2v-4h-3v-2h3zM11 10h2v2h-2zm66 32h3v3h-3z" />
+      <path fill="#519d83" d="M24 3h3v3h-3zm56 25h2v3h2v2h-2v3h-2v-3h-2v-2h2zM6 44h3v3H6z" />
+    </g>
+  </svg>;
+}
+
+function Parcel({ outgoing }: { outgoing: boolean }) {
+  return <svg className={styles.parcel} viewBox="0 0 32 22" shapeRendering="crispEdges" aria-hidden="true">
+    <g transform={outgoing ? undefined : "translate(32 0) scale(-1 1)"}>
+      <path fill="currentColor" d="M2 10h14v10H2zM1 6h16v4H1zM4 2h4v1h2V2h4v4H4zM19 11h7V8h-2V6h2v1h2v2h2v2h2v2h-2v2h-2v2h-2v1h-2v-2h2v-3h-7z"/>
+      <path fill="var(--field)" d="M2 10h14v1H2zM6 3h2v2H6zm4 0h2v2h-2z"/>
+      <path fill="var(--red)" d="M8 5h2v15H8z" />
+    </g>
+  </svg>;
+}
+
 function Reveal({ view, t, fromAction }: { view: NonNullable<ExchangeView["reveal"]>; t: Copy; fromAction: boolean }) {
   const card = useRef<HTMLElement>(null);
   useEffect(() => { if (fromAction) card.current?.focus(); }, [fromAction]);
-  useEffect(() => {
-    if (!motionOn() || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const animation = card.current?.animate?.([
-      { opacity: .4, transform: "translateY(.7rem) rotate(-1deg)" },
-      { opacity: 1, transform: "translateY(0) rotate(0)" },
-    ], { duration: 430, easing: "cubic-bezier(.23,1,.32,1)" });
-    return () => animation?.cancel();
-  }, []);
   return <>
-    <section className="sheet recipient exchange-reveal" ref={card} tabIndex={-1} aria-label={t.yourSanta}>
-      <p className="recipient-name">{t.yourSanta} <strong>{view.story.santa.displayName}</strong></p>
-      <p className="meta">{t[view.story.guess]}</p>
+    <section className={"exchange-reveal " + styles.reveal} ref={card} tabIndex={-1} aria-label={t.yourSanta}>
+      <Envelope opened />
+      <div className={styles.address}>
+        <p className="recipient-name">{t.yourSanta} <strong><bdi>{view.story.santa.displayName}</bdi></strong></p>
+        <p className="meta">{t[view.story.guess]}</p>
+      </div>
     </section>
-    <details className="room-management">
+    <details className={"room-management " + styles.postList}>
       <summary>{t.reveal}</summary>
-      <ol>{view.chain.map((edge, index) => <li key={index}>{edge.from} → <strong>{edge.to}</strong></li>)}</ol>
+      <ol>{view.chain.map((edge, index) => <li key={index}>
+        <bdi>{edge.from}</bdi> → <strong><bdi>{edge.to}</bdi></strong>
+      </li>)}</ol>
     </details>
     <StoryCard data={view.story} />
   </>;
@@ -399,9 +439,9 @@ export function ExchangePanel({ room, me, members, onViewChange }: {
   }, [save, room.revealed]);
 
   const guessName = members.find(member => member.id === view?.guessedId)?.name;
-  return <section className="composer exchange-panel" aria-label={t.title} style={{ marginBlock: "1rem", overflowWrap: "anywhere" }}>
+  return <section className={"composer exchange-panel " + styles.desk} aria-label={t.title} style={{ marginBlock: "1rem", overflowWrap: "anywhere" }}>
     <header className="room-actions" style={{ marginTop: 0, justifyContent: "space-between" }}>
-      <strong style={{ color: "var(--amber)" }}>{t.title}</strong>
+      <h2>{t.title}</h2>
       <button type="button" className="quiet" disabled={busy} onClick={() => void save("", {})}>{t.refresh}</button>
     </header>
     {error && <p className="error" role="alert">{t[error]}</p>}
@@ -419,7 +459,7 @@ export function ExchangePanel({ room, me, members, onViewChange }: {
           const next = giving ? gift.status === "pending" ? "bought" : gift.status === "bought" ? "shipped" : null :
             gift.status !== "received" ? "received" : null;
           return <section key={side} className="exchange-lane" data-side={side}>
-            <h3>{giving ? <>{t.outgoing}: <bdi>{room.recipient?.name}</bdi></> : t.incoming}</h3>
+            <h3><Parcel outgoing={giving} /><span>{giving ? <>{t.outgoing}: <bdi>{room.recipient?.name}</bdi></> : t.incoming}</span></h3>
             <div className="exchange-status" data-stage={gift.status}>
               <span className="exchange-steps" aria-hidden="true">
                 {["pending", "bought", "shipped", "received"].map(stage =>
@@ -445,7 +485,12 @@ export function ExchangePanel({ room, me, members, onViewChange }: {
           </section>;
         })}
       </div>
-      {view.totals && <p className="hint">{t.group}: {view.totals.total} · {t.bought}: {view.totals.bought} · {t.shipped}: {view.totals.shipped} · {t.received}: {view.totals.received}</p>}
+      {view.totals && <dl className={styles.totals}>
+        <div><dt>{t.group}</dt><dd>{view.totals.total}</dd></div>
+        <div><dt>{t.bought}</dt><dd>{view.totals.bought}</dd></div>
+        <div><dt>{t.shipped}</dt><dd>{view.totals.shipped}</dd></div>
+        <div><dt>{t.received}</dt><dd>{view.totals.received}</dd></div>
+      </dl>}
       {!view.reveal && <section className="exchange-finale">
         {room.exchangeDate && <form className="room-form" onSubmit={async event => {
           event.preventDefault();
@@ -466,18 +511,21 @@ export function ExchangePanel({ room, me, members, onViewChange }: {
             </span>
           </div>
         </form>}
-        <p className="hint">{!room.exchangeDate ? t.noDate : view.ready ? (room.host ? t.revealHint : t.waiting) :
+        <div className={styles.dispatch}>
+          <Envelope />
+          <p className="hint">{!room.exchangeDate ? t.noDate : view.ready ? (room.host ? t.revealHint : t.waiting) :
           t.when + " " + new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(room.exchangeDate)) + " · " + view.timezone}</p>
-        {view.ready && room.host && (confirm ? <div className="confirm" onKeyDown={event => {
-          if (event.key === "Escape") { event.stopPropagation(); cancelReveal(); }
-        }}>
-          <p>{t.ask}</p>
-          {view.totals && view.totals.received < view.totals.total && <p>{t.outstanding}</p>}
-          <div className="room-actions">
-            <button type="button" className="primary" disabled={frozen} onClick={() => void save("reveal", {})}>{t.confirm}</button>
-            <button type="button" ref={cancelButton} disabled={busy} onClick={cancelReveal}>{t.cancel}</button>
-          </div>
-        </div> : <button type="button" className="primary" ref={revealButton} disabled={frozen} onClick={() => setConfirm(true)}>{t.show}</button>)}
+          {view.ready && room.host && (confirm ? <div className="confirm" onKeyDown={event => {
+            if (event.key === "Escape") { event.stopPropagation(); cancelReveal(); }
+          }}>
+            <p>{t.ask}</p>
+            {view.totals && view.totals.received < view.totals.total && <p>{t.outstanding}</p>}
+            <div className="room-actions">
+              <button type="button" className="primary" disabled={frozen} onClick={() => void save("reveal", {})}>{t.confirm}</button>
+              <button type="button" ref={cancelButton} disabled={busy} onClick={cancelReveal}>{t.cancel}</button>
+            </div>
+          </div> : <button type="button" className="primary" ref={revealButton} disabled={frozen} onClick={() => setConfirm(true)}>{t.show}</button>)}
+        </div>
       </section>}
     </>}
   </section>;

@@ -56,6 +56,52 @@ export function paintStoryCard(
   context.strokeRect(38, 38, 1004, 1844);
   context.fillStyle = style.paper;
   context.fillRect(78, 262, 924, 1410);
+  // Winter postmark. A fixed 154 × 31 pixel scene, without a network image,
+  // participants' avatars or a cross-origin canvas dependency.
+  const dot = (x: number, y: number, w: number, h: number, color: string) => {
+    context.fillStyle = color;
+    context.fillRect(78 + x * 6, 262 + y * 6, w * 6, h * 6);
+  };
+  const snow = "#f6f0d8", spruce = "#183f3e", light = "#ffd980";
+  dot(0, 0, 154, 31, "#182e49");
+  dot(0, 18, 154, 13, "#34526a");
+  for (let i = 0; i < 74; i++) {
+    dot((i * 73 + 7) % 154, (i * i * 3 + i) % 21, 1, 1, i % 3 ? "#7196af" : snow);
+  }
+  for (let i = -4; i <= 4; i++) {
+    const w = Math.floor(Math.sqrt(20 - i * i));
+    dot(118 - w, 8 + i, w * 2 + 1, 1, snow);
+  }
+  dot(0, 25, 154, 6, "#bad0db");
+  dot(0, 28, 154, 3, snow);
+  for (const x of [9, 25, 41, 58, 95, 104, 129, 144]) {
+    const height = 14 + x % 12;
+    for (let i = 0; i < height; i++) {
+      const w = Math.floor(i / 4) + (i % 6 >> 1);
+      dot(x - w, 27 - height + i, 2 * w + 1, 1, spruce);
+      if (i % 6 <= 1) dot(x - w, 27 - height + i, 2 * w + 1, 1, snow);
+      if (i % 3 === 2) dot(x - w + i % 5, 27 - height + i, 1, 1, i % 2 ? light : "#fb6a47");
+    }
+  }
+  dot(63, 13, 28, 15, "#a33831");
+  dot(83, 6, 4, 8, "#9b4134");
+  for (let i = 0; i < 11; i++) {
+    dot(76 - i, 5 + i, 2 + 2 * i, 1, "#c94d36");
+    dot(74 - i, 5 + i, 3, 1, snow);
+    dot(77 + i, 5 + i, 3, 1, snow);
+  }
+  dot(62, 14, 5, 2, snow);
+  dot(87, 14, 5, 2, snow);
+  dot(76, 11, 2, 2, light);
+  dot(74, 18, 6, 10, spruce);
+  for (const x of [66, 82]) {
+    dot(x, 18, 6, 6, light);
+    dot(x + 2, 18, 1, 6, "#995232");
+    dot(x, 20, 6, 1, "#995232");
+  }
+  dot(75, 19, 4, 4, light);
+  dot(71, 28, 12, 1, "#708ea2");
+  dot(69, 29, 16, 1, "#97b4c0");
   context.fillStyle = style.ink;
   context.textBaseline = "middle";
   context.textAlign = "center";
@@ -73,7 +119,7 @@ export function paintStoryCard(
   context.fillStyle = style.accent;
   print(text.brand, 154, display, 700, 88);
   context.fillStyle = style.ink;
-  print(text.label, 520, mono, 600, 48);
+  print(text.label, 557, mono, 600, 48);
   print(text.from, 710, hand, 700, 134, 760);
   print(text.to, 887, mono, 400, 46, 760);
 
@@ -89,7 +135,11 @@ export function paintStoryCard(
   context.beginPath();
   context.arc(540, 1170, 94, 0, Math.PI * 2);
   context.fill();
-  context.fillStyle = "#f9f4e9";
+  context.strokeStyle = style.paper;
+  context.beginPath();
+  context.arc(540, 1170, 78, 0, Math.PI * 2);
+  context.stroke();
+  context.fillStyle = style.paper;
   print("✶", 1175, "serif", 400, 100);
   context.fillStyle = style.ink;
   print(text.result, 1374, display, 700, 73);

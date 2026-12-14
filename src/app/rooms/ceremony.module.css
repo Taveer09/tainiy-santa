@@ -1,0 +1,199 @@
+/* The routes are peers, not steps of a single task. Scope all overrides to this room. */
+.desk:global(.composer) {
+  container: postdesk / inline-size;
+  padding: clamp(.75rem, 2.2vw, 1.45rem);
+  border-radius: 3px;
+  border-top: 3px solid var(--amber);
+}
+.desk header h2 {
+  margin: 0;
+  font: 700 clamp(1.8rem, 4vw, 2.4rem)/1 var(--display);
+  color: var(--amber);
+}
+.desk header button { font-size: .85rem; }
+.desk > :global(.hint) { margin: .25rem 0; max-width: 82ch; }
+.desk :global(.exchange-lane) {
+  padding: .9rem;
+  border: 1px solid color-mix(in srgb, var(--route) 38%, var(--field));
+  border-top: 3px solid var(--route);
+  background: linear-gradient(110deg, color-mix(in srgb, var(--route) 8%, var(--field)), var(--field) 82%);
+}
+.desk :global(.exchange-lane) h3 {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  gap: .65rem;
+  align-items: center;
+  margin: 0 0 .75rem;
+}
+.desk :global(.exchange-lane) h3::before { content: none; }
+.parcel { display: block; width: 100%; color: var(--route); }
+.desk :global(.exchange-status) { padding-block-end: .7rem; border-bottom: 1px dashed var(--rule-hi); }
+.desk :global(.exchange-steps) i { width: 1.1rem; height: .55rem; }
+.desk :global(.exchange-steps) i:has(~ i[data-current="true"]) {
+  border-color: var(--route);
+  background: repeating-linear-gradient(-45deg, currentColor 0 1px, transparent 1px 3px);
+}
+.desk :global(.exchange-lane) > :global(.room-actions) { gap: .45rem; }
+.desk :global(.exchange-lane) > :global(.room-actions) button {
+  padding-inline: .75rem;
+  font-size: .86rem;
+}
+.desk button[aria-expanded="true"] {
+  border-color: var(--route);
+  color: var(--route);
+  box-shadow: inset 0 -3px var(--route);
+}
+.desk :global(.exchange-chat) { padding: 0; border: 0; }
+.postAddress {
+  padding: .65rem .8rem;
+  background: var(--panel);
+  border-left: 2px solid var(--route);
+}
+.postAddress strong {
+  font: 650 1.55rem/1 var(--display);
+  color: var(--route);
+}
+.postAddress p { margin: .4rem 0 0; }
+.desk :global(.messages) {
+  padding: .85rem;
+  background-color: var(--field);
+  background-image: radial-gradient(var(--rule) 1px, transparent 1px);
+  background-size: .75rem .75rem;
+  border: 1px solid var(--rule);
+  overscroll-behavior: contain;
+}
+.desk :global(.messages .blank) { padding: .1rem; color: var(--dim); }
+.desk :global(.messages .blank) strong { display: block; color: var(--ink); }
+.desk :global(.messages .note) { border-inline-start: .22rem solid var(--route); }
+.desk :global(.messages .note.mine) { border-inline-start: 0; border-right: .22rem solid var(--green); }
+.desk :global(.exchange-chat .room-actions) { margin-block: 0; justify-content: end; }
+.desk :global(.exchange-chat .room-actions) button { font-size: .82rem; }
+.desk :global(.composer-foot) { margin-block: .5rem 0; }
+.desk :global(.exchange-lane) > img { margin-top: .75rem; padding: .3rem; background: var(--sheet); }
+.totals {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  margin-block: 0 .85rem;
+  background: var(--rule);
+  border: 1px solid var(--rule);
+}
+.totals div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .15rem .4rem;
+  padding: .5rem .75rem;
+  background: var(--field);
+}
+.totals dt { color: var(--dim); font-size: .8rem; }
+.totals dd { margin: 0; color: var(--ink); font: 650 1.65rem/1 var(--display); }
+.totals div:last-child dd { color: var(--green); }
+
+.desk :global(.exchange-finale) {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  padding-top: 1rem;
+}
+.desk :global(.exchange-finale .room-form) { margin: 0; }
+.desk :global(.exchange-finale .room-form) > strong {
+  font: 650 1.8rem/1 var(--display);
+  color: var(--amber);
+}
+.desk :global(.exchange-finale .room-form .room-actions) { margin-bottom: 0; }
+.dispatch {
+  display: grid;
+  justify-items: center;
+  gap: .55rem;
+  padding: .75rem;
+  background: var(--field);
+  border: 1px dashed var(--rule-hi);
+}
+.dispatch > p { text-align: center; margin: 0; max-width: 48ch; }
+.dispatch > :global(.confirm) { min-width: 0; margin: 0; }
+.envelope { display: block; width: 7.25rem; max-width: 100%; height: auto; }
+
+/* Opened only when the server provides the reveal. Motion never gates names or actions. */
+.desk .reveal {
+  display: grid;
+  justify-items: center;
+  align-items: center;
+  gap: .4rem;
+  max-width: none;
+  margin: .8rem 0;
+  padding: 1.2rem .85rem;
+  background:
+    repeating-linear-gradient(120deg, var(--wax) 0 .85rem, transparent .85rem 1.4rem, var(--pen) 1.4rem 2.25rem, transparent 2.25rem 2.8rem) 0 0 / 100% .38rem no-repeat,
+    repeating-linear-gradient(var(--sheet) 0 1.55rem, color-mix(in srgb, var(--pen) 13%, var(--sheet)) 1.55rem calc(1.55rem + 1px)),
+    var(--sheet);
+  color: var(--sheet-ink);
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--sheet-dim) 50%, var(--sheet));
+  text-align: center;
+  scroll-margin: 2rem;
+}
+.reveal .address { min-width: 0; }
+.reveal .address p { margin: 0; font: 500 .9rem/1.5 var(--mono); color: var(--sheet-dim); }
+.reveal .address p strong {
+  display: block;
+  margin: .2rem 0 .6rem;
+  color: var(--pen);
+  font: 700 clamp(2.5rem, 8cqi, 4.2rem)/1.1 var(--hand);
+}
+.breakSeal > g:first-child { transform: translate(-3px, 1px); }
+.breakSeal > g:last-child { transform: translate(3px, -1px); }
+.postList summary { min-height: 44px; padding-block: .65rem; }
+.postList ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: .2rem 2rem;
+}
+.postList ol li { border-bottom: 1px dotted var(--rule-hi); }
+.postList ol strong { color: var(--green); }
+.desk :global(.exchange-story) {
+  padding: .85rem;
+  background: var(--field);
+  border: 1px dashed var(--rule-hi);
+  margin: .2rem 0 1.3rem;
+}
+.desk :global(.exchange-story) p { margin: 0; max-width: 64ch; }
+.desk :global(.exchange-story) > img { width: min(11rem, 100%); margin-inline: auto; }
+.desk :global(.exchange-story) > :global(.room-actions) { margin-bottom: 0; }
+.desk :global(.exchange-story) > small:not(:empty) { margin-top: .65rem; }
+
+@container postdesk (min-width: 40rem) {
+  .desk :global(.exchange-lanes),
+  .desk :global(.exchange-finale):has(form) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .desk .reveal {
+    grid-template-columns: minmax(8rem, 13rem) minmax(0, 1fr);
+    justify-items: start;
+    padding: 1.7rem 2rem;
+    gap: 1.75rem;
+    text-align: start;
+  }
+  .reveal .envelope { width: 100%; }
+}
+@container postdesk (max-width: 39.99rem) {
+  .desk :global(.exchange-lanes):not(:has(:global(.exchange-chat))) { grid-template-columns: minmax(0,1fr); }
+  .totals { grid-template-columns: repeat(2, minmax(0,1fr)); }
+}
+@container postdesk (max-width: 24rem) {
+  .desk :global(.exchange-lane) { padding: .65rem; }
+  .desk :global(.exchange-lane) > :global(.room-actions) button,
+  .desk :global(.exchange-finale) button,
+  .desk :global(.exchange-story) :is(button, a) { width: 100%; justify-content: center; text-align: center; }
+  .desk header { gap: .25rem; }
+  .desk header button { padding: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :global(:root:not([data-fx="off"])) .reveal .letter { animation: lift .48s var(--ease) both; }
+  :global(:root:not([data-fx="off"])) .reveal .stars { animation: twinkle .46s .08s var(--ease) both; }
+  :global(:root:not([data-fx="off"])) .breakSeal > g { animation: snap .36s var(--ease); }
+  :global(:root:not([data-fx="off"])) .reveal .address { animation: arrive .38s var(--ease); }
+}
+@keyframes snap { from { transform: translate(0); } }
+@keyframes lift { from { transform: translateY(12px); opacity: 0; } }
+@keyframes twinkle { from { opacity: 0; transform: translateY(4px); } }
+@keyframes arrive { from { transform: translateY(.4rem); opacity: .7; } }
