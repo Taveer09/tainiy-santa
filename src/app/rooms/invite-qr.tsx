@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 import { useProductLocale } from "../locale";
 import { isGroupInviteUrl } from "../../product/invites";
 
@@ -18,27 +18,28 @@ export function RoomInviteQr({ invite, origin }: { invite: string; origin: strin
   const { locale } = useProductLocale();
   const copy = COPY[locale];
   const [open, setOpen] = useState(false);
-  const panel = useRef<HTMLDivElement>(null);
+  const [svg, setSvg] = useState<SVGSVGElement | null>(null);
   if (!isGroupInviteUrl(invite, origin)) return null;
 
   return <>
     <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(show => !show)}>
       {open ? copy.hide : copy.show}
     </button>
-    <div id={id} hidden={!open} ref={panel} data-room-invite-qr>
+    <div id={id} hidden={!open} data-room-invite-qr>
       {open && <>
-        <QRCodeSVG value={invite} level="M" size={192} marginSize={4} bgColor="#fff" fgColor="#191713"
+        <QRCodeSVG ref={setSvg} value={invite} level="M" size={192} marginSize={4} bgColor="#fff" fgColor="#191713"
           title={copy.badge} role="img" aria-label={copy.badge} />
         <div className="room-actions">
-          <button type="button" onClick={() => {
-            const svg = panel.current?.querySelector("svg");
+          <button type="button" disabled={!svg} onClick={() => {
             if (!svg) return;
             const xml = new XMLSerializer().serializeToString(svg);
             const blobUrl = URL.createObjectURL(new Blob([xml], { type: "image/svg+xml;charset=utf-8" }));
             const link = document.createElement("a");
             link.href = blobUrl;
             link.download = "tainiy-santa-invite.svg";
+            document.body.appendChild(link);
             link.click();
+            link.remove();
             setTimeout(() => URL.revokeObjectURL(blobUrl), 10_000);
           }}>{copy.download}</button>
         </div>
