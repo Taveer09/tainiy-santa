@@ -138,18 +138,23 @@ export function RoomLobby({ initialCode, initialCreate, invalidInvite }: {
     onChange={event => create ? setHost({ ...host, name: event.target.value }) : setGuest({ ...guest, name: event.target.value })} /></label>;
 
   return <main className="shell rooms-shell santa-lobby">
-    <div className="row"><a href="/">{t.home}</a><ProductLanguage /></div>
-    <h1>{t.title}</h1>
+    <div className="row dispatch-bar"><a href="/">{t.home}</a><ProductLanguage /></div>
+    <header className="dispatch-heading">
+      <span className="dispatch-eyebrow"><i aria-hidden="true" />{copy.dispatch}</span>
+      <h1>{t.title}</h1>
+    </header>
     {recent && <p className="recent"><a href={`/rooms/${recent}`}>{t.recent}</a></p>}
     <div className="tabs room-tabs" role="group" aria-label={t.choose}>
       <button type="button" disabled={!ready || busy} aria-pressed={create} onClick={() => move(step, true)}><span aria-hidden="true">~/</span>{t.newTab}</button>
       <button type="button" disabled={!ready || busy} aria-pressed={!create} onClick={() => move(step, false)}><span aria-hidden="true">~/</span>{t.joinTab}</button>
     </div>
     <Garland />
+    <div className="dispatch-layout">
     <form ref={form} className={`room-form composer ${create ? "santa-setup" : "santa-join"}`} method="post"
       noValidate onSubmit={submit} onChange={clearError} aria-busy={!ready || busy}>
       <fieldset disabled={!ready || busy}>
         <legend className="sr">{create ? t.newLegend : t.joinLegend}</legend>
+        <div className="dispatch-ribbon" aria-hidden="true"><span>{create ? copy.formTab : copy.joinTicket}</span><i /></div>
         {create && <ol className="santa-steps" aria-label={t.newLegend}>
           {copy.steps.map((label, i) => <li key={i} aria-current={step === i ? "step" : undefined} data-done={i < step || undefined}>
             <span aria-hidden="true">0{i + 1}</span><strong>{label}</strong>
@@ -243,6 +248,22 @@ export function RoomLobby({ initialCode, initialCreate, invalidInvite }: {
         </div>
       </fieldset>
     </form>
-    <div className="room-actions"><a href="/demo" className="room-link">{t.demo}</a></div>
+    <aside className="dispatch-ticket">
+      <span className="dispatch-perf" aria-hidden="true" />
+      <div className="dispatch-ticket-label"><span>{create ? copy.album : copy.desk}</span>
+        <svg viewBox="0 0 48 40" width="48" height="40" fill="none" aria-hidden="true"><rect x="6" y="7" width="35" height="25" rx="1" stroke="currentColor" strokeWidth="2"/><path d="M7 9l16.5 13L40 9M7 31l11-12m22 12L29 19M2 35h44M1 3h46" stroke="currentColor" strokeWidth="2"/></svg>
+      </div>
+      {create
+        ? <ol className="dispatch-route">
+            {copy.steps.map((label, i) => <li key={label} aria-current={step === i ? "step" : undefined} data-done={step > i || undefined}>
+              <span aria-hidden="true">{step > i ? "✓" : `0${i + 1}`}</span>
+              <div><strong>{label}</strong><p>{copy.routes[i]}</p></div>
+            </li>)}
+          </ol>
+        : <><h2>{copy.joinTicket}</h2><p>{copy.joinRules}</p><div className="dispatch-code" aria-hidden="true"><i/><i/><i/><i/><i/></div></>}
+      <div className="dispatch-barcode" aria-hidden="true" />
+    </aside>
+    </div>
+    <div className="room-actions dispatch-footer"><a href="/demo" className="room-link">{t.demo}</a></div>
   </main>;
 }

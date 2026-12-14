@@ -1,5 +1,9 @@
 export const LOBBY_COPY = {
   ru: {
+    dispatch: "Зимняя почта", formTab: "Бланк организатора", joinTicket: "Входящий талон",
+    routes: ["Придумай название и подпиши бланк.", "Выбери дату и бюджет, если они уже известны.", "Определи, где пройдёт жеребьёвка."],
+    joinRules: "Подойдёт код или групповая ссылка от организатора. Личная ссылка восстановления сюда не подходит.",
+    album: "Перед церемонией", desk: "Стойка регистрации",
     steps: ["Группа", "Даты", "Жеребьёвка"],
     group: "С кем играешь?",
     groupHint: "Укажи название группы и своё имя. После создания комнаты отправь друзьям ссылку или QR-код.",
@@ -20,6 +24,10 @@ export const LOBBY_COPY = {
     wrongCode: "Нужен код из 5 знаков, старый код из 10 или ссылка для группы.",
   },
   kk: {
+    dispatch: "Қысқы пошта", formTab: "Ұйымдастырушы бланкісі", joinTicket: "Кіру талоны",
+    routes: ["Топты атап, бланкіге есіміңізді жазыңыз.", "Белгілі болса, күн мен бюджетті көрсетіңіз.", "Жеребенің қайда өтетінін таңдаңыз."],
+    joinRules: "Ұйымдастырушы жіберген кодты немесе топ сілтемесін пайдаланыңыз. Жеке қалпына келтіру сілтемесі жарамайды.",
+    album: "Рәсімге дейін", desk: "Тіркелу орны",
     steps: ["Топ", "Күндер", "Жеребе"],
     group: "Кіммен ойнайсыз?",
     groupHint: "Топ атауын және есіміңізді жазыңыз. Бөлме құрылған соң достарыңызға сілтеме немесе QR-код жіберіңіз.",
@@ -40,6 +48,10 @@ export const LOBBY_COPY = {
     wrongCode: "5 таңбалы код, ескі 10 таңбалы код немесе топ сілтемесі қажет.",
   },
   en: {
+    dispatch: "Winter Post", formTab: "Host's dispatch form", joinTicket: "Entry ticket",
+    routes: ["Name the group and sign the form.", "Add a date and budget if you know them.", "Choose where the draw will take place."],
+    joinRules: "Use the code or group link from your host. Personal recovery links do not work here.",
+    album: "Before the exchange", desk: "Check-in desk",
     steps: ["Group", "Dates", "Draw"],
     group: "Who’s playing?",
     groupHint: "Fill in both names. After you create the room, invite friends with a link or QR code.",

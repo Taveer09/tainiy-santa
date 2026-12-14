@@ -27,3 +27,84 @@
   .santa-navigation .primary { flex: 1 1 9rem; }
   .santa-navigation .santa-back { padding-inline: .25rem; }
 }
+
+/* The postal counter. The real form is always first in reading and keyboard order. */
+.santa-lobby.shell { width: min(100% - 2rem, 72rem); max-width: none; }
+.santa-lobby .dispatch-bar { min-height: 44px; }
+.santa-lobby .dispatch-bar a, .santa-lobby .dispatch-footer a { display: inline-flex; min-height: 44px; align-items: center; }
+.santa-lobby .dispatch-heading { margin: clamp(.85rem, 3vw, 2.6rem) 0 1rem; }
+.santa-lobby .dispatch-heading h1 {
+  margin: .25rem 0 0; max-width: 100%; overflow-wrap: anywhere;
+  color: var(--amber); font: 720 clamp(2.4rem, 7vw, 5.2rem)/.94 var(--display);
+  font-variation-settings: "ELSH" 2, "ELGR" 2;
+}
+.dispatch-eyebrow {
+  display: flex; align-items: center; gap: .65rem; color: var(--cyan);
+  letter-spacing: .1em; text-transform: uppercase; font-size: .75rem;
+}
+.dispatch-eyebrow i { height: 2px; width: 1.55rem; background: currentColor; }
+.dispatch-layout { display: grid; gap: 1.5rem; align-items: start; }
+.santa-lobby .dispatch-layout .room-form {
+  margin: 0; min-width: 0; border-radius: 0;
+  padding: 0 clamp(.8rem, 2.8vw, 2rem) clamp(.85rem, 2.8vw, 1.55rem);
+  border: 1px solid var(--rule-hi); border-top: 2px solid var(--amber);
+  box-shadow: 5px 5px 0 var(--field);
+}
+.santa-lobby .room-tabs { margin-block: .6rem .75rem; }
+.santa-lobby .room-tabs > button { border-radius: 0; min-height: 44px; }
+.dispatch-ribbon {
+  display: flex; align-items: center; justify-content: space-between; gap: .65rem;
+  min-height: 2.25rem; margin-block: 0 1.15rem; padding-block: .4rem;
+  border-bottom: 1px dashed var(--rule-hi); color: var(--dim);
+  font-size: .75rem; letter-spacing: .08em; text-transform: uppercase;
+}
+.dispatch-ribbon i, .dispatch-barcode {
+  inline-size: 3.5rem; block-size: .7rem; flex: none; opacity: .6;
+  background: repeating-linear-gradient(90deg,currentColor 0 1px,transparent 1px 3px,currentColor 3px 6px,transparent 6px 8px,currentColor 8px 9px,transparent 9px 13px);
+}
+.santa-lobby .dispatch-layout h2[data-step-focus] { margin-block: 1rem .55rem; font-size: clamp(1.7rem, 4vw, 2.55rem); }
+.santa-lobby .dispatch-layout .room-fields > label { gap: .35rem; }
+.santa-lobby .dispatch-layout .room-fields :is(input,select) { min-height: 44px; }
+.santa-lobby .santa-navigation button { min-height: 44px; }
+.dispatch-ticket {
+  position: relative; min-width: 0; color: #2f2721; background: #f3e6c9; padding: 1.2rem 1.25rem;
+  box-shadow: 4px 5px 0 #241813; border: 1px solid #e0c89e;
+  overflow-wrap: anywhere;
+}
+.dispatch-perf {
+  display: block; height: 4px; margin: -1.2rem -1.25rem .7rem;
+  background: repeating-linear-gradient(132deg,#8d3834 0 9px,#e9d5b0 9px 17px,#34545e 17px 26px,#e9d5b0 26px 34px);
+}
+.dispatch-ticket-label {
+  display: flex; justify-content: space-between; align-items: center; font-size: .77rem;
+  gap: 1rem; text-transform: uppercase; letter-spacing: .07em; color: #77362e;
+}
+.dispatch-ticket-label svg { flex: none; }
+.dispatch-route { display: grid; margin: .45rem 0 .75rem; padding: 0; list-style: none; }
+.dispatch-route li {
+  display: grid; grid-template-columns: auto minmax(0,1fr); gap: .75rem; align-items: start;
+  padding: .75rem 0; border-top: 1px dashed #9a8364;
+}
+.dispatch-route li > span { color: #634633; font: 700 1.2rem/1 var(--display); }
+.dispatch-route li[aria-current] > span { color: #883626; }
+.dispatch-route li[data-done] > span { color: #2a603f; }
+.dispatch-ticket :is(h2,p) { color: inherit; margin-block: 0 .3rem; }
+.dispatch-ticket p { font-size: .84rem; }
+.dispatch-ticket .dispatch-code { display: flex; gap: .35rem; margin-block: 1.1rem; }
+.dispatch-code i { width: 1.7rem; height: 1.9rem; border-block-end: 2px solid #8d6355; background: #e7d5b4; }
+.dispatch-footer { margin-block: 1rem; }
+@media (min-width: 54rem) {
+  .dispatch-layout { grid-template-columns: minmax(0,1.7fr) minmax(16rem,.85fr); gap: clamp(1.7rem,4vw,4rem); }
+  .dispatch-ticket { transform: rotate(1deg); }
+}
+@media (max-width: 40rem) {
+  .santa-lobby.shell { width: calc(100% - 1.5rem); }
+  .dispatch-layout { gap: 1.15rem; }
+  .dispatch-layout .dispatch-ticket { padding: .8rem 1rem; box-shadow: 3px 3px 0 #241813; }
+  .dispatch-perf { margin: -.8rem -1rem .5rem; }
+  .dispatch-route li { padding-block: .55rem; }
+}
+@media (forced-colors: active) {
+  .dispatch-ticket { border-color: CanvasText; }
+  .dispatch-route li { border-color: CanvasText; }
+}

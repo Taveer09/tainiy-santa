@@ -5,9 +5,11 @@ import { ProductLanguage, useProductLocale } from "../locale";
 import { Garland } from "../scene";
 import { DEMO_ROOMS_STAGES, demoBudget, demoGifts, demoReducer, initialDemo } from "../../product/demo";
 import { LOCALE_TAG } from "../../product/locale";
+import "./postal-demo.css";
 
 const words = {
   ru: {
+    dispatch: "Учебная почта", run: "Маршрут письма", trial: "Пробный конверт",
     home: "← Комнаты", title: "Демо: Тайный Санта", privacy: "Это пример с вымышленными участниками. Ничего не сохраняется в настоящих комнатах и не отправляется ИИ. После перезагрузки демо начнётся заново.",
     stages: ["Создай группу", "Пригласи участников", "Добавь желание", "Проведи жеребьёвку", "Открой конверт", "Подбери подарок", "Напиши анонимно", "Отметь покупку и получение", "Угадай Санту", "Раскрой пары", "Поблагодари"],
     group: "Название группы", defaultGroup: "Друзья", create: "Создать демогруппу", join: "Добавить демоучастника",
@@ -21,6 +23,7 @@ const words = {
     done: "Демо пройдено. Благодарность осталась в этом окне.", reset: "Начать заново", you: "Ты", santa: "Твой Санта",
   },
   kk: {
+    dispatch: "Сынақ поштасы", run: "Хат бағыты", trial: "Сынақ конверті",
     home: "← Бөлмелер", title: "Демо: Құпия Санта", privacy: "Бұл ойдан шығарылған қатысушылармен жасалған мысал. Ештеңе шынайы бөлмелерде сақталмайды және ЖИ-ге жіберілмейді. Бетті жаңартсаңыз, демо басынан басталады.",
     stages: ["Топ құрыңыз", "Қатысушыларды шақырыңыз", "Тілегіңізді жазыңыз", "Жеребе тартыңыз", "Конвертті ашыңыз", "Сыйлық таңдаңыз", "Анонимді жазыңыз", "Сатып алу мен алуды белгілеңіз", "Сантаны табыңыз", "Жұптарды ашыңыз", "Алғыс айтыңыз"],
     group: "Топ атауы", defaultGroup: "Достар", create: "Демо тобын құру", join: "Демо қатысушыны қосу",
@@ -34,6 +37,7 @@ const words = {
     done: "Демо аяқталды. Алғыс осы терезеде ғана қалды.", reset: "Қайта бастау", you: "Сіз", santa: "Сіздің Сантаныңыз",
   },
   en: {
+    dispatch: "Practice Post", run: "Letter route", trial: "Sample envelope",
     home: "← Rooms", title: "Demo: Secret Santa", privacy: "This is an example with fictional participants. Nothing is stored in real rooms or sent to AI. Reloading starts the demo over.",
     stages: ["Create a group", "Invite participants", "Add a wish", "Run the draw", "Open the envelope", "Pick a gift", "Send a message anonymously", "Mark bought and received", "Guess your Santa", "Reveal the pairs", "Say thanks"],
     group: "Group name", defaultGroup: "Friends", create: "Create demo group", join: "Add a demo participant",
@@ -74,14 +78,20 @@ export function DemoPlayground() {
   }
   const money = (amount: number) => new Intl.NumberFormat(LOCALE_TAG[locale], { style: "currency", currency: "KZT", maximumFractionDigits: 0 }).format(amount);
 
-  return <main className="shell rooms-shell">
+  return <main className="shell rooms-shell postal-demo">
     <div className="room-actions"><a href="/rooms">{text.home}</a><ProductLanguage /></div>
-    <h1>{text.title}</h1>
-    <p className="hint">{text.privacy}</p>
+    <header className="demo-mast">
+      <span className="demo-eyebrow">{text.dispatch}</span>
+      <h1>{text.title}</h1>
+      <p className="hint">{text.privacy}</p>
+    </header>
     <Garland />
-    {s.group && <p>{s.group}{s.wish && s.step === 3 ? " · " + s.wish : ""}</p>}
-    <section className="composer room-form" aria-labelledby="demo-stage">
-      <p className="hint">{s.step + 1} / {DEMO_ROOMS_STAGES.length}</p>
+    <div className="demo-desk">
+    <section className="composer room-form demo-letter" aria-labelledby="demo-stage">
+      <div className="demo-cancelmark"><span>{s.group || text.trial}</span>
+        <span>{s.step + 1} / {DEMO_ROOMS_STAGES.length}</span></div>
+      <progress className="demo-progress" aria-label={text.run} max={DEMO_ROOMS_STAGES.length} value={s.thanks ? DEMO_ROOMS_STAGES.length : s.step} />
+      {s.wish && s.step === 3 && <p className="demo-wish">{s.wish}</p>}
       <h2 id="demo-stage" ref={title} tabIndex={-1}>{text.stages[s.step]}</h2>
       {s.step === 0 && input(text.group, text.defaultGroup, value => send({ type: "create", title: value }), 70)}
       {s.step === 1 && <>
@@ -133,6 +143,14 @@ export function DemoPlayground() {
           <><p role="status">{text.done}</p><p>{s.thanks}</p></>}
       </>}
     </section>
+    <aside className="demo-manifest" aria-label={text.run}>
+      <h2>{text.run}</h2>
+      <ol>{text.stages.map((stage, i) => <li key={stage} aria-current={s.step === i ? "step" : undefined}
+        data-done={s.step > i || (s.step === i && Boolean(s.thanks)) || undefined}>
+        <span aria-hidden="true">{s.step > i ? "✓" : String(i + 1).padStart(2, "0")}</span>{stage}
+      </li>)}</ol>
+    </aside>
+    </div>
     {s.step > 0 && <button type="button" className="quiet" onClick={() => send({ type: "reset" })}>{text.reset}</button>}
   </main>;
 }
