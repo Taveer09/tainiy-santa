@@ -506,3 +506,13 @@ button.link { min-height: 0; padding: .3rem 0; border: 0; background: none; colo
   .vinyl .music-error { position: static; flex: 1 0 100%; min-inline-size: 0; }
   .now label, .now .time, .now .bars { display: none; }
 }
+
+/* Avoid a desktop-size terminal heading spilling past tablet screens while fonts load. */
+@media (min-width: 760px) and (max-width: 900px) {
+  .welcome .wordmark {
+    max-inline-size: 100%;
+    font-size: clamp(3.45rem, 8.35vw, 5.25rem);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
