@@ -159,11 +159,27 @@
   margin: .2rem 0 1.3rem;
 }
 .desk :global(.exchange-story) p { margin: 0; max-width: 64ch; }
-.desk :global(.exchange-story) > img { width: min(11rem, 100%); margin-inline: auto; }
+/* An explicit track avoids a cyclic percentage/intrinsic size in WebKit,
+   which otherwise allocates the full row to the 1080px source image. */
+.desk :global(.exchange-story):has(> img) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .55rem 1.3rem;
+  align-items: center;
+}
+.desk :global(.exchange-story) > img {
+  grid-column: 1;
+  grid-row: auto;
+  width: 11rem;
+  max-width: 100%;
+  margin: .3rem auto;
+}
 .desk :global(.exchange-story) > :global(.room-actions) { margin-bottom: 0; }
 .desk :global(.exchange-story) > small:not(:empty) { margin-top: .65rem; }
 
 @container postdesk (min-width: 40rem) {
+  .desk :global(.exchange-story):has(> img) { grid-template-columns: 11rem minmax(0, 1fr); }
+  .desk :global(.exchange-story) > img { grid-row: 1 / 4; }
   .desk :global(.exchange-lanes),
   .desk :global(.exchange-finale):has(form) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .desk .reveal {
