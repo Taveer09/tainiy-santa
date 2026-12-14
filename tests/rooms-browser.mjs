@@ -12,7 +12,7 @@ export async function roomsBrowser(origin, browser, legacy) {
     await organizer.getByRole("button", { name: "Создать комнату", exact: true }).click();
     await expect(organizer.getByText("Ёлка у друзей", { exact: true })).toBeVisible();
     await organizer.getByText(/Управление комнатой/).click();
-    await expect(organizer.getByLabel("Код комнаты")).toHaveValue(/^[2-9A-HJ-NP-Z]{5}$/);
+    await expect(organizer.getByRole("textbox", { name: "Код комнаты", exact: true })).toHaveValue(/^[2-9A-HJ-NP-Z]{5}$/);
     await expect(organizer.getByLabel("Твоя личная ссылка восстановления")).toHaveValue(/#token=[\w-]{43}$/);
 
     await guest.goto(await organizer.getByLabel("Ссылка для группы").inputValue());
