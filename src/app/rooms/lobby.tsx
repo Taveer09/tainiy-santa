@@ -142,13 +142,13 @@ export function RoomLobby({ initialCode, initialCreate, invalidInvite }: {
     <h1>{t.title}</h1>
     {recent && <p className="recent"><a href={`/rooms/${recent}`}>{t.recent}</a></p>}
     <div className="tabs room-tabs" role="group" aria-label={t.choose}>
-      <button type="button" disabled={busy} aria-pressed={create} onClick={() => move(step, true)}><span aria-hidden="true">~/</span>{t.newTab}</button>
-      <button type="button" disabled={busy} aria-pressed={!create} onClick={() => move(step, false)}><span aria-hidden="true">~/</span>{t.joinTab}</button>
+      <button type="button" disabled={!ready || busy} aria-pressed={create} onClick={() => move(step, true)}><span aria-hidden="true">~/</span>{t.newTab}</button>
+      <button type="button" disabled={!ready || busy} aria-pressed={!create} onClick={() => move(step, false)}><span aria-hidden="true">~/</span>{t.joinTab}</button>
     </div>
     <Garland />
     <form ref={form} className={`room-form composer ${create ? "santa-setup" : "santa-join"}`} method="post"
-      noValidate onSubmit={submit} onChange={clearError} aria-busy={busy}>
-      <fieldset disabled={busy}>
+      noValidate onSubmit={submit} onChange={clearError} aria-busy={!ready || busy}>
+      <fieldset disabled={!ready || busy}>
         <legend className="sr">{create ? t.newLegend : t.joinLegend}</legend>
         {create && <ol className="santa-steps" aria-label={t.newLegend}>
           {copy.steps.map((label, i) => <li key={i} aria-current={step === i ? "step" : undefined} data-done={i < step || undefined}>
