@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import { existsSync } from "node:fs";
 import { setTimeout } from "node:timers/promises";
 import { PGlite } from "@electric-sql/pglite";
 import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
@@ -109,15 +108,10 @@ try {
   await roomsDb.exec(await readFile("db/rooms-v2.sql", "utf8"));
   const { coreSmoke } = await import("./v2-core.mjs");
   await coreSmoke(origin, roomsDb);
-  // Module branches can be checked independently before the integration commit.
-  if (existsSync(new URL("./exchange.mjs", import.meta.url))) {
-    const { exchangeSmoke } = await import("./exchange.mjs");
-    await exchangeSmoke(origin, roomsDb);
-  }
-  if (existsSync(new URL("./v2-qa.mjs", import.meta.url))) {
-    const { qaSmoke } = await import("./v2-qa.mjs");
-    await qaSmoke(origin);
-  }
+  const { exchangeSmoke } = await import("./exchange.mjs");
+  await exchangeSmoke(origin, roomsDb);
+  const { qaSmoke } = await import("./v2-qa.mjs");
+  await qaSmoke(origin);
   assert.equal((await (await request("class", "GET", anna)).json()).canPreviewHorror, false);
   assert.equal((await request("rooms-overview")).status, 401);
   assert.equal((await request("rooms-overview", "GET", anna)).status, 404);
