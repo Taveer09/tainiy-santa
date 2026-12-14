@@ -6,7 +6,7 @@ export async function browserSmoke(origin, tokens) {
     const phoneContext = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
     const phone = await phoneContext.newPage();
     const desktop = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-    for (const page of [phone, desktop]) await page.addInitScript(() => { Math.random = () => .5; });
+    // Keep native randomness during React hydration; the specific Horror roll is set after mount below.
     const warmup = await browser.newPage();
     await warmup.goto(origin + "/join");
     await expect(warmup.getByText("Открой личную ссылку от организатора.", { exact: true })).toBeVisible();

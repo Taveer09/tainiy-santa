@@ -1,0 +1,12 @@
+{
+  "categories": { "correctness": "error" },
+  "rules": {
+    "eslint/no-unused-vars": ["error", { "ignoreRestSiblings": true }]
+  },
+  "overrides": [
+    {
+      "files": ["src/product/calendar.ts", "src/product/story-card.ts", "src/server/market/preview.ts", "src/server/market/catalog.ts"],
+      "rules": { "eslint/no-control-regex": "off" }
+    }
+  ]
+}
