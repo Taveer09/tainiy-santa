@@ -157,7 +157,7 @@ async function prepareCreation(page) {
 async function motionPreferences() {
   const instance = await browser.newContext({
     viewport: { width: 390, height: 844 }, hasTouch: true, ...(engine === "firefox" ? {} : { isMobile: true }),
-    reducedMotion: "reduce", serviceWorkers: "block",
+    reducedMotion: "no-preference", serviceWorkers: "block",
   });
   try {
     await instance.addInitScript(() => localStorage.setItem("santa:locale", "ru"));
@@ -165,8 +165,6 @@ async function motionPreferences() {
     await visit(landing, "/");
     const effects = landing.getByRole("button", { name: "эффекты", exact: true });
     const motion = landing.locator("button[data-motion-level]");
-    await expect(landing.locator("html")).toHaveAttribute("data-fx", "off");
-    await landing.emulateMedia({ reducedMotion: "no-preference" });
     await expect(landing.locator("html")).toHaveAttribute("data-fx", "on");
     await expect(motion).toHaveAttribute("data-motion-level", "auto");
     await motion.tap();
@@ -188,6 +186,7 @@ async function postalDesk() {
     const assertions = [];
     page.on("pageerror", error => assertions.push(error.name));
     await visit(page, "/");
+    await expect(page.locator("html")).toHaveAttribute("data-fx", "off");
     const postcard = page.locator("main button[data-postcard]");
     await expect(postcard).toHaveAttribute("aria-expanded", "false");
     const sampleId = await postcard.getAttribute("aria-controls");
