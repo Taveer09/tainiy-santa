@@ -2,6 +2,9 @@
 
 import { useState } from "react";
 import { api } from "../request";
+import { useProductLocale } from "../locale";
+import { ROOM_COPY, roomProblem } from "../../product/room-copy";
+import { LOCALE_TAG } from "../../product/locale";
 
 type Room = {
   id: string;
@@ -16,9 +19,10 @@ type Room = {
   participantNames: string[];
 };
 
-const dateFormat = new Intl.DateTimeFormat("ru", { dateStyle: "long", timeZone: "UTC" });
-
 export function RoomsOverview() {
+  const { locale } = useProductLocale();
+  const t = ROOM_COPY[locale];
+  const dateFormat = new Intl.DateTimeFormat(LOCALE_TAG[locale], { dateStyle: "long", timeZone: "UTC" });
   const [open, setOpen] = useState(false);
   const [rooms, setRooms] = useState<Room[] | null>(null);
   const [error, setError] = useState("");
@@ -40,24 +44,24 @@ export function RoomsOverview() {
 
   return <section className="room-management composer" style={{ marginTop: "2rem" }}>
     <button type="button" className="primary" aria-expanded={open} aria-controls="rooms-overview" onClick={toggle}>
-      {open ? "Скрыть список комнат" : "Посмотреть все комнаты"}
+      {open ? t.hideRooms : t.listRooms}
     </button>
     <div id="rooms-overview" hidden={!open}>
-      {error ? <p role="alert" className="error">{error}</p> :
-        rooms === null ? <p role="status">Загружаем комнаты…</p> :
-        rooms.length === 0 ? <p>Комнат пока нет.</p> :
+      {error ? <p role="alert" className="error">{roomProblem(locale, error)}</p> :
+        rooms === null ? <p role="status">{t.loading}</p> :
+        rooms.length === 0 ? <p>{t.noRooms}</p> :
         <ul>{rooms.map(room => <li key={room.id}>
           <h2>{room.title}</h2>
-          <p>{room.closed ? "Комната закрыта" : room.joining ? "Вход по коду открыт" : "Вход по коду закрыт"}</p>
+          <p>{room.closed ? t.closed : room.joining ? t.entryOpen : t.entryClosed}</p>
           <details>
-            <summary>Участники ({room.participants})</summary>
+            <summary>{t.participants} ({room.participants})</summary>
             {room.participantNames.length ? <ul>
               {room.participantNames.map((name, index) => <li key={index}>{name}</li>)}
-            </ul> : <p>В комнате пока никого нет.</p>}
+            </ul> : <p>{t.noParticipants}</p>}
           </details>
-          {room.exchangeDate && <p>Обмен {dateFormat.format(new Date(room.exchangeDate))}</p>}
-          {room.budget && <p>Бюджет: {room.budget}</p>}
-          <p>{room.drawing ? room.drawn ? "Жеребьёвка проведена" : "Жеребьёвка на сайте ожидается" : "Жеребьёвка вне сайта"}</p>
+          {room.exchangeDate && <p>{t.exchange} {dateFormat.format(new Date(room.exchangeDate))}</p>}
+          {room.budget && <p>{t.budget}: {room.budget}</p>}
+          <p>{room.drawing ? room.drawn ? t.drawn : t.drawPending : t.drawOffline}</p>
         </li>)}</ul>}
     </div>
   </section>;

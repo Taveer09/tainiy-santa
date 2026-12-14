@@ -3,6 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import type { RoomMember, RoomSummary } from "../../contracts";
 import { api } from "../request";
+import { groupInviteUrl } from "../../product/invites";
+import { RoomInviteQr } from "./invite-qr";
+import { useProductLocale } from "../locale";
+import { ROOM_COPY, roomProblem, roomText } from "../../product/room-copy";
 
 type Manager = {
   code: string;
@@ -29,6 +33,8 @@ export function RoomManagement({ room, onChange, onMembers, onClose }: {
   onMembers: () => void;
   onClose: () => void;
 }) {
+  const { locale } = useProductLocale();
+  const t = ROOM_COPY[locale];
   const path = `rooms/${room.id}/manage`;
   const [manager, setManager] = useState<Manager | null>(null);
   const [ownLink, setOwnLink] = useState("");
@@ -116,7 +122,7 @@ export function RoomManagement({ room, onChange, onMembers, onClose }: {
       setConfirm("");
       if (command.type === "recovery" && token) {
         const member = manager?.members.find(person => person.id === command.member);
-        setMemberLink({ name: member?.name ?? "участник", url: `${baseUrl}/rooms/${room.id}#token=${token}` });
+        setMemberLink({ name: member?.name ?? t.memberLabel, url: `${baseUrl}/rooms/${room.id}#token=${token}` });
       } else {
         onChange();
         await reload();
@@ -131,124 +137,125 @@ export function RoomManagement({ room, onChange, onMembers, onClose }: {
       await navigator.clipboard.writeText(value);
       setCopied(what);
     } catch {
-      setError("Не удалось скопировать автоматически. Выдели ссылку и скопируй вручную.");
+      setError(ROOM_COPY.ru.cannotCopy);
     }
   }
 
-  const sharedLink = manager ? `${baseUrl}/rooms?code=${manager.code}` : "";
+  const sharedLink = manager ? groupInviteUrl(baseUrl, manager.code) : "";
   const pending = manager?.members.filter(person => person.status === "pending") ?? [];
   const approved = manager?.members.filter(person => person.status === "approved") ?? [];
-  const drawBlocker = pending.length ? `Сначала разбери заявки: ${pending.length}.` :
-    approved.length < 2 ? "Для жеребьёвки нужны хотя бы двое — отправь группе ссылку выше." : "";
+  const drawBlocker = pending.length ? roomText(t.requestCount, { count: pending.length }) :
+    approved.length < 2 ? t.drawMinimum : "";
 
   return <>
     <dialog ref={codeDialog} className="room-code-dialog composer" aria-labelledby="room-code-title"
       onCancel={event => { if (codeBusy) event.preventDefault(); }}>
       <div className="room-code-heading">
-        <h2 id="room-code-title">Код комнаты</h2>
-        <button type="button" className="quiet" aria-label="Закрыть" disabled={codeBusy}
+        <h2 id="room-code-title">{t.code}</h2>
+        <button type="button" className="quiet" aria-label={t.close} disabled={codeBusy}
           onClick={() => codeDialog.current?.close()}>×</button>
       </div>
-      <p>Оставь старый код или замени его кодом из 5 знаков.</p>
-      <p className="hint">После замены отправь группе новую ссылку. Старый код и старая ссылка для группы перестанут работать.</p>
-      {codeError && <p role="alert" className="error">{codeError}</p>}
+      <p>{t.shortCodeIntro}</p>
+      <p className="hint">{t.shortCodeHint}</p>
+      {codeError && <p role="alert" className="error">{roomProblem(locale, codeError)}</p>}
       <div className="room-actions">
         <button type="button" className="primary" disabled={codeBusy} onClick={shortenCode}>
-          {codeBusy ? "Меняем код…" : "Получить короткий код"}
+          {codeBusy ? t.shortening : t.shorten}
         </button>
         <button type="button" disabled={codeBusy} onClick={() => {
           try { localStorage.setItem(keepCodeKey, legacyCode); } catch { /* storage is optional */ }
           codeDialog.current?.close();
-        }}>Оставить старый код</button>
+        }}>{t.retain}</button>
       </div>
     </dialog>
-    {error && <p className="error" role="alert">{error}</p>}
+    {error && <p className="error" role="alert">{roomProblem(locale, error)}</p>}
 
     {manager && !manager.drawn && <section className="invite composer" aria-labelledby="invite-title">
-      <h2 id="invite-title">Позови группу</h2>
+      <h2 id="invite-title">{t.inviteHeading}</h2>
       <p>{manager.joining
-        ? "Отправь ссылку в общий чат. Кто откроет её и впишет имя, сразу окажется в комнате."
-        : "Вход по коду закрыт: новые люди не смогут войти, пока ты его не откроешь."}</p>
+        ? t.inviteJoin
+        : t.inviteClosed}</p>
       <div className="room-fields">
-        <label>Код комнаты<input className="code" readOnly value={manager.code} onFocus={select} /></label>
-        <label>Ссылка для группы<input readOnly value={sharedLink} onFocus={select} /></label>
+        <label>{t.code}<input className="code" readOnly value={manager.code} onFocus={select} /></label>
+        <label>{t.groupLink}<input readOnly value={sharedLink} onFocus={select} /></label>
       </div>
       <div className="room-actions">
-        {canShare && <button type="button" className="primary" onClick={() => {
-          navigator.share({ title: room.title, text: `Заходи в «${room.title}» — играем в Тайного Санту`, url: sharedLink }).catch(() => undefined);
-        }}>Поделиться ссылкой</button>}
-        <button type="button" className={canShare ? undefined : "primary"} onClick={() => copy(sharedLink, "group")}>Скопировать ссылку</button>
-        <span className="tally">В комнате: {approved.length}</span>
+        {canShare && sharedLink && <button type="button" className="primary" onClick={() => {
+          navigator.share({ title: room.title, text: roomText(t.shareIntro, { title: room.title }), url: sharedLink }).catch(() => undefined);
+        }}>{t.share}</button>}
+        <button type="button" disabled={!sharedLink} className={canShare ? undefined : "primary"} onClick={() => copy(sharedLink, "group")}>{t.copyLink}</button>
+        <RoomInviteQr key={sharedLink} invite={sharedLink} origin={baseUrl} />
+        <span className="tally">{roomText(t.roomSize, { count: approved.length })}</span>
       </div>
-      {copied === "group" && <p role="status" data-kind="ok">Ссылка скопирована — вставь её в чат группы.</p>}
+      {copied === "group" && <p role="status" data-kind="ok">{t.copied}</p>}
 
       {manager.drawing && (confirm === "draw" ? <div className="confirm">
-        <p>Провести жеребьёвку для {approved.length} человек? Пары закрепятся, и войти по коду больше будет нельзя.</p>
+        <p>{roomText(t.drawConfirm, { count: approved.length })}</p>
         <div className="room-actions">
-          <button type="button" className="primary" disabled={busy} onClick={() => run({ type: "draw" })}>Да, провести</button>
-          <button type="button" disabled={busy} onClick={() => setConfirm("")}>Подождать ещё</button>
+          <button type="button" className="primary" disabled={busy} onClick={() => run({ type: "draw" })}>{t.drawYes}</button>
+          <button type="button" disabled={busy} onClick={() => setConfirm("")}>{t.drawWait}</button>
         </div>
       </div> : <div className="room-actions draw">
         <button type="button" className="primary" disabled={busy || Boolean(drawBlocker)} aria-describedby="draw-hint"
-          onClick={() => setConfirm("draw")}>Провести жеребьёвку</button>
-        <p className="hint" id="draw-hint">{drawBlocker || "Когда все войдут: каждый сразу увидит, кому дарит."}</p>
+          onClick={() => setConfirm("draw")}>{t.drawNow}</button>
+        <p className="hint" id="draw-hint">{drawBlocker || t.drawHint}</p>
       </div>)}
 
       <button type="button" className="quiet" disabled={busy} onClick={() => run({ type: "joining", open: !manager.joining })}>
-        {manager.joining ? "Закрыть вход по коду" : "Открыть вход по коду"}
+        {manager.joining ? t.closeEntry : t.openEntry}
       </button>
     </section>}
 
     {ownLink && <section className="keep composer" aria-labelledby="keep-title">
-      <h2 id="keep-title">Сохрани свою личную ссылку</h2>
-      <p>По ней ты вернёшься в комнату организатором с телефона, другого браузера или после очистки истории. Новую можно выдать себе в «Управлении комнатой».</p>
-      <label>Твоя личная ссылка восстановления<input readOnly value={ownLink} onFocus={select} /></label>
+      <h2 id="keep-title">{t.personalTitle}</h2>
+      <p>{t.personalNote}</p>
+      <label>{t.personalInput}<input readOnly value={ownLink} onFocus={select} /></label>
       <div className="room-actions">
-        <button type="button" onClick={() => copy(ownLink, "own")}>Скопировать мою ссылку</button>
-        {copied === "own" && <p role="status" data-kind="ok">Скопировано. Сохрани её в заметках или отправь себе.</p>}
+        <button type="button" onClick={() => copy(ownLink, "own")}>{t.personalCopy}</button>
+        {copied === "own" && <p role="status" data-kind="ok">{t.personalCopied}</p>}
       </div>
     </section>}
 
     {legacyCode && <button type="button" onClick={() => {
       setCodeError("");
       codeDialog.current?.showModal();
-    }}>Выбрать код комнаты</button>}
+    }}>{t.chooseCode}</button>}
 
     <details className="room-management composer" onToggle={event => {
       if (event.currentTarget.open) void reload().catch(cause => setError((cause as Error).message));
     }}>
-      <summary>Управление комнатой</summary>
+      <summary>{t.management}</summary>
       {manager && <>
         {pending.length > 0 && <>
-          <h2>Заявки · {pending.length}</h2>
+          <h2>{t.requests} · {pending.length}</h2>
           {pending.map(person => <div className="room-person" key={person.id}>
             <span>{person.name}</span>
             <div className="room-actions">
-              <button type="button" disabled={busy} onClick={() => run({ type: "approval", member: person.id, approve: true })}>Принять</button>
-              <button type="button" disabled={busy} onClick={() => run({ type: "approval", member: person.id, approve: false })}>Отклонить</button>
+              <button type="button" disabled={busy} onClick={() => run({ type: "approval", member: person.id, approve: true })}>{t.approve}</button>
+              <button type="button" disabled={busy} onClick={() => run({ type: "approval", member: person.id, approve: false })}>{t.decline}</button>
             </div>
           </div>)}
         </>}
-        <h2>Личные ссылки</h2>
-        <p className="hint">Ссылка возвращает человека в его профиль, если он потерял вход. Отправляй её только ему.</p>
+        <h2>{t.personalLinks}</h2>
+        <p className="hint">{t.recoveryNote}</p>
         {approved.map(person => <div className="room-person" key={person.id}>
-          <span>{person.name}{person.host ? " · организатор" : ""}</span>
-          <button type="button" disabled={busy} onClick={() => run({ type: "recovery", member: person.id })}>Выдать ссылку</button>
+          <span>{person.name}{person.host ? " · " + t.hostLabel : ""}</span>
+          <button type="button" disabled={busy} onClick={() => run({ type: "recovery", member: person.id })}>{t.issueRecovery}</button>
         </div>)}
         {memberLink && <>
-          <label>Личная ссылка · {memberLink.name}<input readOnly value={memberLink.url} onFocus={select} /></label>
+          <label>{t.memberLink} · {memberLink.name}<input readOnly value={memberLink.url} onFocus={select} /></label>
           <div className="room-actions">
-            <button type="button" onClick={() => copy(memberLink.url, "member")}>Скопировать личную ссылку</button>
-            {copied === "member" && <p role="status" data-kind="ok">Личная ссылка скопирована</p>}
+            <button type="button" onClick={() => copy(memberLink.url, "member")}>{t.copyRecovery}</button>
+            {copied === "member" && <p role="status" data-kind="ok">{t.copiedRecovery}</p>}
           </div>
         </>}
-        {manager.drawn && <p>Жеребьёвка прошла. Каждый видит своего получателя.</p>}
+        {manager.drawn && <p>{t.drawDone}</p>}
         <div className="room-actions">
           {confirm === "close" ? <>
-            <p>После закрытия участники потеряют доступ к комнате.</p>
-            <button type="button" disabled={busy} onClick={() => run({ type: "close" })}>Подтвердить закрытие</button>
-            <button type="button" onClick={() => setConfirm("")}>Отмена</button>
-          </> : <button type="button" className="quiet" onClick={() => setConfirm("close")}>Закрыть комнату</button>}
+            <p>{t.closeWarning}</p>
+            <button type="button" disabled={busy} onClick={() => run({ type: "close" })}>{t.closeConfirm}</button>
+            <button type="button" onClick={() => setConfirm("")}>{t.cancel}</button>
+          </> : <button type="button" className="quiet" onClick={() => setConfirm("close")}>{t.closeRoom}</button>}
         </div>
       </>}
     </details>

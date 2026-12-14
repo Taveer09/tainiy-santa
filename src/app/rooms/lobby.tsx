@@ -3,11 +3,15 @@
 import { useEffect, useState } from "react";
 import { api } from "../request";
 import { Garland } from "../scene";
+import { ProductLanguage, useProductLocale } from "../locale";
+import { ROOM_COPY, roomProblem } from "../../product/room-copy";
 
 const lastRoomKey = "santa:last-room";
 const recoveryPrefix = "santa:room-recovery:";
 
 export function RoomLobby({ initialCode, initialCreate }: { initialCode: string; initialCreate: boolean }) {
+  const { locale } = useProductLocale();
+  const t = ROOM_COPY[locale];
   const [create, setCreate] = useState(initialCreate);
   const [recent, setRecent] = useState("");
   const [error, setError] = useState("");
@@ -22,13 +26,13 @@ export function RoomLobby({ initialCode, initialCreate }: { initialCode: string;
   }, []);
 
   return <main className="shell rooms-shell">
-    <a href="/">← Главная</a>
-    <h1>Тайный Санта для своей группы</h1>
-    {recent && <p className="recent"><a href={`/rooms/${recent}`}>Вернуться в последнюю комнату →</a></p>}
+    <a href="/">{t.home}</a>
+    <h1>{t.title}</h1>
+    {recent && <p className="recent"><a href={`/rooms/${recent}`}>{t.recent}</a></p>}
     {/* The same tabs and garland as inside a room, so the lobby already feels like the place it leads to. */}
-    <div className="tabs room-tabs" role="group" aria-label="Что сделать">
-      <button type="button" aria-pressed={create} onClick={() => { setCreate(true); setError(""); }}><span aria-hidden="true">~/</span>новая комната</button>
-      <button type="button" aria-pressed={!create} onClick={() => { setCreate(false); setError(""); }}><span aria-hidden="true">~/</span>вход по коду</button>
+    <div className="tabs room-tabs" role="group" aria-label={t.choose}>
+      <button type="button" aria-pressed={create} onClick={() => { setCreate(true); setError(""); }}><span aria-hidden="true">~/</span>{t.newTab}</button>
+      <button type="button" aria-pressed={!create} onClick={() => { setCreate(false); setError(""); }}><span aria-hidden="true">~/</span>{t.joinTab}</button>
     </div>
     <Garland />
     <form className="room-form composer" onSubmit={async event => {
@@ -40,6 +44,7 @@ export function RoomLobby({ initialCode, initialCreate }: { initialCode: string;
         const name = form.get("name");
         const data = create ? {
           name, title: form.get("title"), exchangeDate: form.get("exchangeDate"),
+          drawDate: form.get("drawDate"), timezone: form.get("timezone"),
           budget: form.get("budget"), drawing: form.get("drawing") === "online",
         } : { name, code: form.get("code") };
         const result = await api<{ room: string; recovery?: string }>(`rooms/${create ? "create" : "join"}`, "POST", data);
@@ -54,29 +59,44 @@ export function RoomLobby({ initialCode, initialCreate }: { initialCode: string;
       }
     }}>
       <fieldset disabled={busy} key={String(create)}>
-        <legend className="sr">{create ? "Новая комната" : "Вход по коду"}</legend>
+        <legend className="sr">{create ? t.newLegend : t.joinLegend}</legend>
         {create ? <>
-          <label>Название комнаты<input name="title" autoComplete="off" required maxLength={70} placeholder="Например, Отдел дизайна" /></label>
+          <label>{t.roomTitle}<input name="title" autoComplete="off" required maxLength={70} placeholder={t.roomExample} /></label>
           <div className="room-fields">
-            <label>Дата обмена<input name="exchangeDate" type="date" /></label>
-            <label>Бюджет<input name="budget" placeholder="Например, 5 000 ₸" maxLength={80} /></label>
+            <label>{t.exchangeDate}<input name="exchangeDate" type="date" /></label>
+            <label>{t.budget}<input name="budget" placeholder={t.budgetExample} maxLength={80} /></label>
           </div>
+          <details className="room-management">
+            <summary>{t.dates}</summary>
+            <div className="room-fields">
+              <label>{t.drawDate}<input name="drawDate" type="date" /></label>
+              <label>{t.timezone}<select name="timezone" defaultValue="Asia/Almaty">
+                <option value="Asia/Almaty">Asia/Almaty</option>
+                <option value="Asia/Oral">Asia/Oral</option>
+                <option value="Europe/Moscow">Europe/Moscow</option>
+                <option value="Europe/London">Europe/London</option>
+                <option value="UTC">UTC</option>
+              </select></label>
+            </div>
+            <p className="hint">{t.datesHint}</p>
+          </details>
           <fieldset className="choice">
-            <legend>Жеребьёвка</legend>
+            <legend>{t.draw}</legend>
             <label><input type="radio" name="drawing" value="offline" defaultChecked />
-              <span><strong>Вживую или уже провели</strong>Сайт нужен для вишлистов и анонимных вопросов.</span></label>
+              <span><strong>{t.offline}</strong>{t.offlineHint}</span></label>
             <label><input type="radio" name="drawing" value="online" />
-              <span><strong>На сайте</strong>Когда все соберутся, ты нажмёшь одну кнопку — и каждый увидит, кому дарит.</span></label>
+              <span><strong>{t.online}</strong>{t.onlineHint}</span></label>
           </fieldset>
         </> : <>
-          <label>Код комнаты<input className="code" name="code" autoCapitalize="characters" autoComplete="off" spellCheck={false} defaultValue={initialCode}
-            minLength={5} maxLength={10} pattern="(?:[2-9A-HJ-NP-Za-hj-np-z]{5}|[A-Fa-f0-9]{10})" title="Введи новый код из 5 знаков или старый из 10" placeholder="K7M4X" required /></label>
-          <p className="hint">Код даёт организатор. Если открыл ссылку для группы, он уже вписан.</p>
+          <label>{t.code}<input className="code" name="code" autoCapitalize="characters" autoComplete="off" spellCheck={false} defaultValue={initialCode}
+            minLength={5} maxLength={10} pattern="(?:[2-9A-HJ-NP-Za-hj-np-z]{5}|[A-Fa-f0-9]{10})" title={t.codePattern} placeholder="K7M4X" required /></label>
+          <p className="hint">{t.codeHint}</p>
         </>}
-        <label>Твоё имя<input name="name" required maxLength={50} autoComplete="nickname" placeholder={create ? "Так тебя увидит группа" : "Как тебя знает группа"} /></label>
-        <button className="primary" disabled={!ready}>{create ? "Создать комнату" : "Войти в комнату"}</button>
+        <label>{t.name}<input name="name" required maxLength={50} autoComplete="nickname" placeholder={create ? t.hostNamePlaceholder : t.guestNamePlaceholder} /></label>
+        <button className="primary" disabled={!ready}>{create ? t.create : t.enter}</button>
       </fieldset>
-      {error && <p role="alert" className="error">{error}</p>}
+      {error && <p role="alert" className="error">{roomProblem(locale, error)}</p>}
     </form>
+    <div className="room-actions"><a href="/demo" className="room-link">{t.demo}</a><ProductLanguage /></div>
   </main>;
 }
