@@ -1,5 +1,8 @@
 "use client";
 
+import { useProductLocale } from "./locale";
+import { SHELL_COPY } from "../product/shell-copy";
+
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 
@@ -7,7 +10,6 @@ import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, 
 const modes = ["wave", "chase", "steady"] as const;
 type Mode = typeof modes[number];
 type Settings = { fx: boolean; garland: Mode; theme: "dark" | "light" };
-const modeLabels: Record<Mode, string> = { wave: "волна", chase: "бегущие огни", steady: "ровный свет" };
 const defaults: Settings = { fx: true, garland: "wave", theme: "dark" };
 const listeners = new Set<() => void>();
 let settings: Settings | null = null;
@@ -240,6 +242,8 @@ export function useExchange(next: Exchange | null) {
 }
 
 function Countdown() {
+  const { locale } = useProductLocale();
+  const copy = SHELL_COPY[locale];
   const { fx } = useSettings();
   const target = useSyncExternalStore(subscribeExchange, () => exchange, () => null);
   const [now, setNow] = useState<number | null>(null);
@@ -250,13 +254,13 @@ function Countdown() {
   }, []);
   if (now === null) return <span className="countdown" />;
   const newYear = new Date(new Date(now).getFullYear() + 1, 0, 1).getTime();
-  const { at, label, spoken } = target ?? { at: newYear, label: "до Нового года", spoken: "До Нового года" };
-  if (now >= at) return <span className="countdown">С праздником!</span>;
+  const { at, label, spoken } = target ?? { at: newYear, label: copy.newYear, spoken: copy.newYearSpoken };
+  if (now >= at) return <span className="countdown">{copy.happy}</span>;
   const left = Math.ceil((at - now) / 1000);
   const two = (value: number) => String(value).padStart(2, "0");
   const hours = Math.floor(left % 86400 / 3600);
   return <span className="countdown" role="timer" aria-label={spoken}>
-    {label} {Math.floor(left / 86400)} д {fx ? `${two(hours)}:${two(Math.floor(left % 3600 / 60))}:${two(left % 60)}` : `${hours} ч`}
+    {label} {Math.floor(left / 86400)} {copy.day} {fx ? `${two(hours)}:${two(Math.floor(left % 3600 / 60))}:${two(left % 60)}` : `${hours} ${copy.hour}`}
   </span>;
 }
 
@@ -279,6 +283,8 @@ const greeting = `%c
 const box = (on: boolean) => <span className="box" aria-hidden="true">[{on ? "x" : " "}]</span>;
 
 export function StatusLine() {
+  const { locale } = useProductLocale();
+  const copy = SHELL_COPY[locale];
   const inLobby = usePathname() === "/rooms";
   const { fx, garland, theme } = useSettings();
   useEffect(() => {
@@ -289,9 +295,9 @@ export function StatusLine() {
   return <footer className="statusline">
     <div className="knit" aria-hidden="true" />
     <div className="statusline-in">
-      <button type="button" className="switch" aria-pressed={theme === "light"} onClick={() => write({ theme: theme === "light" ? "dark" : "light" })}>{box(theme === "light")}светлая тема</button>
-      <button type="button" className="switch" aria-pressed={fx} onClick={() => write({ fx: !fx })}>{box(fx)}эффекты</button>
-      <button type="button" className="switch" disabled={!fx} onClick={() => write({ garland: modes[(modes.indexOf(garland) + 1) % modes.length] })}>гирлянда: {modeLabels[garland]}</button>
+      <button type="button" className="switch" aria-pressed={theme === "light"} onClick={() => write({ theme: theme === "light" ? "dark" : "light" })}>{box(theme === "light")}{copy.lightTheme}</button>
+      <button type="button" className="switch" aria-pressed={fx} onClick={() => write({ fx: !fx })}>{box(fx)}{copy.effects}</button>
+      <button type="button" className="switch" disabled={!fx} onClick={() => write({ garland: modes[(modes.indexOf(garland) + 1) % modes.length] })}>{copy.garland}: {copy[garland]}</button>
       {!inLobby && <Countdown />}
     </div>
   </footer>;
@@ -300,11 +306,13 @@ export function StatusLine() {
 /* Shared frame of the sign-in screens: garland, sign, ribbon, a short line about the site and a boot log. */
 export type BootLine = ["ok" | "wait" | "off" | "err" | "step", string];
 export function Entrance({ log, lede, children }: { log: BootLine[]; lede?: ReactNode; children: ReactNode }) {
+  const { locale } = useProductLocale();
+  const copy = SHELL_COPY[locale];
   return <>
     <Garland />
     <main className="welcome">
       <AsciiTree />
-      <h1 className="wordmark">Тайный Санта</h1>
+      <h1 className="wordmark">{copy.brand}</h1>
       <div className="ribbon" aria-hidden="true">
         <i />
         <svg viewBox="-36 -12 72 38" width="72" height="38">

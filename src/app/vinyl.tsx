@@ -1,5 +1,8 @@
 "use client";
 
+import { useProductLocale } from "./locale";
+import { SHELL_COPY } from "../product/shell-copy";
+
 import { usePathname } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Sprite, motionOn } from "./scene";
@@ -46,6 +49,8 @@ export function useHorrorPreviewPermission(allowed: boolean) {
 
 /* A record in the corner. It never starts by itself on a first visit; once switched on it resumes after a reload. */
 function Vinyl({ canPreviewHorror }: { canPreviewHorror: boolean }) {
+  const { locale } = useProductLocale();
+  const copy = SHELL_COPY[locale];
   const isClass = usePathname() === "/";
   const audio = useRef<HTMLAudioElement>(null);
   const horrorSession = useRef<{ timer: number; resume: boolean; next: number; started: boolean; from: number } | null>(null);
@@ -164,7 +169,7 @@ function Vinyl({ canPreviewHorror }: { canPreviewHorror: boolean }) {
     const session = horrorSession.current;
     if (!session) return;
     failedHorror.current = { next: session.next };
-    setHorrorError("Не удалось включить Horror.");
+    setHorrorError(copy.horrorError);
     finishHorror();
   }
 
@@ -255,10 +260,10 @@ function Vinyl({ canPreviewHorror }: { canPreviewHorror: boolean }) {
     <div className="now">
       <span className="bars" aria-hidden="true"><i /><i /><i /></span>
       <span className="track">
-        <span aria-live="polite">{horrorLoading ? "Загружаем Horror…" : haunted ? "VseVse · Horror" : tracks[track].name}</span>{" "}
+        <span aria-live="polite">{horrorLoading ? copy.horrorLoading : haunted ? "VseVse · Horror" : tracks[track].name}</span>{" "}
         <span className="time">{haunted ? `${clock(horrorAt)} / ${horrorLength}` : clock(at) + (length ? " / " + clock(length) : "")}</span>
       </span>
-      <label><span className="sr">Громкость</span><input type="range" min="0" max="1" step="0.05" value={volume} onChange={event => {
+      <label><span className="sr">{copy.volume}</span><input type="range" min="0" max="1" step="0.05" value={volume} onChange={event => {
         const next = Number(event.target.value);
         setVolume(next);
         store("santa:music:volume", String(next));
@@ -270,18 +275,18 @@ function Vinyl({ canPreviewHorror }: { canPreviewHorror: boolean }) {
       <button type="button" disabled={locked} onClick={() => {
         const retry = failedHorror.current;
         if (audio.current && retry) playHorror(audio.current, !audio.current.paused, retry.next);
-      }}>Повторить звук</button>
+      }}>{copy.retryAudio}</button>
     </div>}
     {isClass && canPreviewHorror && <button type="button" className="horror-preview" disabled={locked} onClick={() => {
       const player = audio.current;
       if (!player || horrorSession.current) return;
       pendingResume.current?.();
       playHorror(player, !player.paused, track, player.currentTime);
-    }}>Тест пасхалки</button>}
-    <button type="button" className="next-track" disabled={locked} aria-label="Следующая песня" title="Следующая песня" onClick={nextTrack}>
+    }}>{copy.horrorTest}</button>}
+    <button type="button" className="next-track" disabled={locked} aria-label={copy.nextTrack} title={copy.nextTrack} onClick={nextTrack}>
       <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3 2.5v11L11 8zM12 2.5h2v11h-2z" /></svg>
     </button>
-    <button type="button" className="disc" disabled={locked} aria-pressed={audible} aria-label="Музыка" title={audible ? "Пауза" : "Включить музыку"} onClick={() => {
+    <button type="button" className="disc" disabled={locked} aria-pressed={audible} aria-label={copy.music} title={audible ? copy.pause : copy.play} onClick={() => {
       const player = audio.current;
       if (!player || horrorSession.current) return;
       pendingResume.current?.();
