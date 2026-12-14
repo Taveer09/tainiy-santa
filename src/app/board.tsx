@@ -9,6 +9,7 @@ import { boardCopy } from "../product/board-copy";
 import { ProductLanguage, useProductLocale } from "./locale";
 import type { ProductLocale } from "../product/locale";
 import { RoomCalendar } from "./rooms/room-calendar";
+import { PendingRecovery, PersonalRecovery } from "./rooms/recovery";
 import { InstalledInvitation, PushSettings } from "./push-settings";
 import { RoomsOverview } from "./rooms/overview";
 import { RoomManagement } from "./rooms/management";
@@ -23,7 +24,7 @@ const dateLabel = (date: string, locale: ProductLocale) => new Intl.DateTimeForm
 const plural = (count: number, one: string, few: string, many: string) =>
   count % 10 === 1 && count % 100 !== 11 ? one : count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 12 || count % 100 > 14) ? few : many;
 type Roster = { me: { id: string; name: string }; members: Classmate[]; room?: RoomSummary; canPreviewHorror?: boolean; canViewRooms?: boolean };
-type Pending = { pending: true; title: string };
+type Pending = { pending: true; title: string } | { pending: true; recoveryPending: true; approvalCode: string };
 type Screen = "class" | "wishlist" | "mail";
 
 /* The opened envelope grows into the letter and shrinks back. Skipped when effects are off or unsupported. */
@@ -194,6 +195,7 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
   const [error, setError] = useState("");
   const [guest, setGuest] = useState(false);
   const [pending, setPending] = useState("");
+  const [pendingDevice, setPendingDevice] = useState("");
   const [refresh, setRefresh] = useState(0);
   const [named, setNamed] = useState<string | null>(null);
   const [opening, setOpening] = useState<string | null>(null);
@@ -239,15 +241,24 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
         const result = await request<Roster | Pending>("class");
         if (cancelled) return;
         if ("pending" in result) {
-          setPending(result.title);
-          retry = window.setTimeout(read, 4000);
+          setRoster(null);
+          if ("recoveryPending" in result) {
+            setPending("");
+            setPendingDevice(result.approvalCode);
+          } else {
+            setPendingDevice("");
+            setPending(result.title);
+            retry = window.setTimeout(read, 4000);
+          }
         } else {
           setPending("");
+          setPendingDevice("");
           setRoster(result);
         }
       } catch (cause) {
         if (cancelled) return;
         setPending("");
+        setPendingDevice("");
         if (roomId && cause instanceof RequestError && [401, 403, 410].includes(cause.status)) setRoster(null);
         if (cause instanceof RequestError && cause.status === 401) setGuest(true);
         else setError((cause as Error).message);
@@ -321,6 +332,7 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
     <h1>{pending || copy.brand}</h1>
     {initial && <p role="status">{copy.openingRoom}</p>}
     {pending && <p role="status">{copy.pending}</p>}
+    {pendingDevice && <PendingRecovery roomId={roomId} code={pendingDevice} locale={locale} onReady={() => location.reload()} />}
     {guest && <p>{copy.guest}</p>}
     {error && <div role="alert">
       <p className="error">{error}</p>
@@ -373,6 +385,7 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
       <div className="brand" data-busy={busy || undefined}><Sprite name="flake" /> {room ? room.title : copy.brand}</div>
       <button className="quiet" disabled={busy} onClick={() => mayLeave() && load(async () => {
         await request("session", "DELETE");
+        if (room) { try { sessionStorage.removeItem("santa:room-recovery:" + room.id); } catch { /* optional */ } }
         location.replace(room ? "/rooms" : "/join");
       })}>{copy.logout} · {roster.me.name}</button>
     </div></header>
@@ -395,6 +408,7 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
         setScreen("class"); setProfile(null); setConversation(null);
         setRefresh(value => value + 1);
       }} onMembers={() => setRefresh(value => value + 1)} onClose={() => location.replace("/rooms")} />}
+      {room && <PersonalRecovery key={room.id + ":" + roster.me.id} roomId={room.id} locale={locale} host={room.host} />}
       {error && <p role="alert" className="error">{error}</p>}
       {screen === "class" && !profile && <>
         {recipient && <section className="sheet recipient" aria-label={copy.recipient}>
