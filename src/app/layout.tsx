@@ -3,6 +3,7 @@ import { Caveat, Handjet, JetBrains_Mono } from "next/font/google";
 import { ogCard } from "./og";
 import { Snow, StatusLine } from "./scene";
 import { VinylLayout } from "./vinyl";
+import { ProductLocaleProvider } from "./locale";
 import "./style.css";
 import "./rooms/rooms.css";
 import "./horror.css";
@@ -36,11 +37,13 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   return <html lang="ru" suppressHydrationWarning className={`${mono.variable} ${display.variable} ${hand.variable}`}>
     <head><script dangerouslySetInnerHTML={{ __html: restoreTheme }} /></head>
     <body>
-      <Snow />
-      <VinylLayout>
-        {children}
-        <StatusLine />
-      </VinylLayout>
+      <ProductLocaleProvider>
+        <Snow />
+        <VinylLayout>
+          {children}
+          <StatusLine />
+        </VinylLayout>
+      </ProductLocaleProvider>
     </body>
   </html>;
 }
