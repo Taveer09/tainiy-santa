@@ -391,7 +391,7 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
       })}>{copy.logout} · {roster.me.name}</button>
     </div></header>
     <main className="shell">
-      <nav aria-label={copy.sections} className="tabs">
+      <nav aria-label={copy.sections} className="tabs" style={{ flexWrap: "wrap" }}>
         {([["class", room ? copy.room : copy.class], ["wishlist", copy.myWishlist], ["mail", copy.mail]] as const).map(([id, label]) =>
           <button key={id} aria-current={screen === id ? "page" : undefined} disabled={busy} onClick={() => navigate(id)}><span aria-hidden="true">~/</span>{label}</button>
         )}
