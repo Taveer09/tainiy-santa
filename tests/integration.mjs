@@ -8,17 +8,18 @@ import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
 import { generateVAPIDKeys } from "web-push";
 
 const db = await PGlite.create();
-const socket = new PGLiteSocketServer({ db, host: "127.0.0.1", port: 0 });
+const socket = new PGLiteSocketServer({ db, host: "127.0.0.1", port: 0, maxConnections: 8 });
 await socket.start();
 const address = socket.getServerConn();
 const roomsDb = await PGlite.create();
-const roomsSocket = new PGLiteSocketServer({ db: roomsDb, host: "127.0.0.1", port: 0 });
+const roomsSocket = new PGLiteSocketServer({ db: roomsDb, host: "127.0.0.1", port: 0, maxConnections: 8 });
 await roomsSocket.start();
 const port = process.env.SANTA_TEST_PORT || "3387";
 const origin = "http://127.0.0.1:" + port;
 const pushKeys = generateVAPIDKeys();
 const child = spawn(process.execPath, ["node_modules/next/dist/bin/next", "dev", "-H", "127.0.0.1", "-p", port], {
   env: { ...process.env, DATABASE_URL: `postgres://postgres@${address}/postgres`, ROOMS_DATABASE_URL: `postgres://postgres@${roomsSocket.getServerConn()}/postgres`, SITE_ORIGIN: origin,
+    ADMIN_DATABASE_URL: "", MARKETPLACE_API_URL: "", MARKETPLACE_API_TOKEN: "", OPENROUTER_API_KEY: "",
     VAPID_PUBLIC_KEY: pushKeys.publicKey, VAPID_PRIVATE_KEY: pushKeys.privateKey },
   stdio: "inherit",
 });
@@ -92,6 +93,8 @@ try {
   assert.equal((await request("threads/" + id + "/messages", "POST", anna, { body: "Зелёный" })).status, 200);
   assert.deepEqual((await (await request("threads/" + id, "GET", boris)).json()).messages.map(message => message.body), ["Какой чай?", "Зелёный"]);
   if (process.argv.includes("--browser")) {
+    // Build dynamic pages once before mounting several isolated browser clients.
+    await fetch(origin + "/rooms/00000000-0000-4000-a000-000000000001").then(res => res.arrayBuffer());
     const browserTokens = ["d".repeat(43), "e".repeat(43)];
     for (const [index, token] of browserTokens.entries()) {
       await db.query("insert into santa.invites (hash,participant,expires) values ($1,$2,now()+interval '1 hour')",
