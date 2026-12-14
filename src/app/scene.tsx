@@ -59,8 +59,16 @@ export function useSettings() {
     }
     apply();
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-    reduced.addEventListener("change", apply);
-    return () => reduced.removeEventListener("change", apply);
+    const update = () => {
+      const current = read();
+      if (typeof chosen.fx !== "boolean" && current.fx !== !reduced.matches) {
+        settings = { ...current, fx: !reduced.matches };
+        listeners.forEach(listener => listener());
+      }
+      apply();
+    };
+    reduced.addEventListener("change", update);
+    return () => reduced.removeEventListener("change", update);
   }, [value]);
   return value;
 }
