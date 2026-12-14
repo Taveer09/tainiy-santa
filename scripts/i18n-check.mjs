@@ -6,6 +6,7 @@ import { createScanner, LanguageVariant, SyntaxKind as T } from "typescript/unst
 const groups = [
   ["src/app/demo/playground.tsx", "words"],
   ["src/app/gift/copy.ts", "labels"],
+  ["src/app/locale.tsx", "LABELS"],
   ["src/app/market/market-comparison.tsx", "strings"],
   ["src/app/market/product-preview.tsx", "copy"],
   ["src/app/rooms/exchange.tsx", "dictionary"],
@@ -15,7 +16,9 @@ const groups = [
   ["src/app/rooms/story-card.tsx", "COPY"],
   ["src/app/rooms/[id]/room-entry.tsx", "leaveFirst"],
   ["src/app/rooms/[id]/room-entry.tsx", "useSaved"],
+  ["src/product/board-copy.ts", "BOARD_COPY"],
   ["src/product/room-copy.ts", "ROOM_COPY", ["ru"]],
+  ["src/product/shell-copy.ts", "SHELL_COPY"],
   ["src/product/story-card.ts", "WORDS"],
 ];
 
@@ -73,7 +76,8 @@ function dictionary(source, variable, refs, filename) {
 function leafPaths(tree, key = "") {
   if (typeof tree === "string") {
     assert(tree.trim() && !/^\s*(TODO|FIXME|TBD)\s*$/i.test(tree), `empty/placeholder text at ${key}`);
-    return [key];
+    const placeholders = Array.from(tree.matchAll(/\{([A-Za-z_][\w]*)\}/g), m => m[1]).sort();
+    return [key + " → " + placeholders.join(",")];
   }
   const children = Object.entries(tree);
   assert(children.length, `empty translation block at ${key}`);
