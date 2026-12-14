@@ -29,10 +29,11 @@ export function getRoomProgress(room: RoomSummary, members: Classmate[], ownId: 
     !room.drawn ? "preparing" : exchange?.ready ? "day" : "gifts";
   let action: RoomAction;
 
-  if (phase === "revealed") action = "shared";
+  if (room.drawing && room.drawn && !room.recipient) action = "letters";
+  else if (phase === "revealed") action = "shared";
   else if (phase === "day" && room.host) action = "reveal";
   else if (room.drawing && room.drawn) {
-    action = !room.recipient ? "letters" : !exchange || exchange.sent === "pending" ? "letter" : "exchange";
+    action = !exchange || exchange.sent === "pending" ? "letter" : "exchange";
   } else if (room.host && members.length < 2) action = "invite";
   else if (!ownSaved) action = "wishlist";
   else if (phase === "preparing" && room.host) action = "prepare";

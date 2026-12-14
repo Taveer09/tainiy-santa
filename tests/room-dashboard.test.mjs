@@ -37,6 +37,7 @@ test("server readiness alone advances the reveal and missing assignments never c
   assert.notEqual(getRoomProgress({ ...after, host: false }, [host, guest], host.id, { ...locked, ready: true }).action, "reveal");
   assert.equal(getRoomProgress(after, [host, guest], host.id, { ...locked, ready: true, revealed: true }).action, "shared");
   assert.equal(getRoomProgress({ ...after, recipient: null }, [host, guest], host.id).action, "letters");
+  assert.equal(getRoomProgress({ ...after, recipient: null, revealed: true }, [host, guest], host.id).action, "letters");
 });
 
 test("room calendar uses the room's civil day even across UTC midnight or a DST change", () => {

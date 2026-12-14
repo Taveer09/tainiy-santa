@@ -19,13 +19,42 @@ export function RoomHomeControls({ locale, showRooms }: { locale: ProductLocale;
   const [recent, setRecent] = useState<string | null>(null);
   useEffect(() => {
     if (!showRooms) return;
-    const read = () => {
-      try { setRecent(recentRoomPath(localStorage.getItem(RECENT_ROOM_KEY))); }
-      catch { /* Private browsing or blocked storage: there is still a normal join flow. */ }
+    let probe: AbortController | undefined;
+    async function read() {
+      probe?.abort();
+      setRecent(null);
+      try {
+        const saved = localStorage.getItem(RECENT_ROOM_KEY);
+        const path = recentRoomPath(saved);
+        if (!path) return;
+        const request = probe = new AbortController();
+        const response = await fetch("/api" + path + "/class", {
+          credentials: "same-origin", cache: "no-store", signal: request.signal,
+        });
+        if (request.signal.aborted) return;
+        // Validate existing membership before showing the shortcut. Never copy
+        // participant names, pair assignments or room details to local storage.
+        if ([401, 403, 410].includes(response.status)) {
+          if (localStorage.getItem(RECENT_ROOM_KEY) === saved) localStorage.removeItem(RECENT_ROOM_KEY);
+          return;
+        }
+        if (!response.ok) return;
+        const roster = await response.json() as { room?: { id?: unknown } };
+        if (!request.signal.aborted && roster.room?.id === saved && localStorage.getItem(RECENT_ROOM_KEY) === saved) {
+          setRecent(path);
+        }
+      } catch { /* Network or browser storage is optional; normal join still works. */ }
+    }
+    const storage = (event: StorageEvent) => { if (event.key === RECENT_ROOM_KEY || event.key === null) void read(); };
+    const restored = (event: PageTransitionEvent) => { if (event.persisted) void read(); };
+    void read();
+    addEventListener("storage", storage);
+    addEventListener("pageshow", restored);
+    return () => {
+      probe?.abort();
+      removeEventListener("storage", storage);
+      removeEventListener("pageshow", restored);
     };
-    read();
-    addEventListener("storage", read);
-    return () => removeEventListener("storage", read);
   }, [showRooms]);
   const t = DASHBOARD_COPY[locale];
   const copy = boardCopy(locale);
@@ -113,7 +142,10 @@ export function RoomDashboard({ room, members, me, exchange, locale, busy, onNex
         </div>
         <dl className={styles.facts}>
           <div className={styles.fact}><dt>{t.ownWishlist}</dt><dd>{ownSaved ? t.readyList : t.notReadyList}</dd></div>
-          {exchange && <div className={styles.fact}><dt>{t.myGift}</dt><dd>{t[exchange.sent]}</dd></div>}
+          {exchange && <>
+            <div className={styles.fact}><dt>{t.myGift}</dt><dd>{t[exchange.sent]}</dd></div>
+            <div className={styles.fact}><dt>{t.giftForMe}</dt><dd>{t[exchange.incoming]}</dd></div>
+          </>}
           {room.host && exchange?.totals && <div className={styles.fact}>
             <dt>{t.arrival}</dt><dd>{num.format(exchange.totals.received)}/{num.format(exchange.totals.total)}</dd>
           </div>}
