@@ -1,0 +1,35 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { DEMO_ROOMS_STAGES, demoReducer, initialDemo } from "../src/product/demo.ts";
+
+test("the 11 demo stages cannot reveal early or proceed with invalid actions", () => {
+  let room = initialDemo;
+  assert.equal(demoReducer(room, { type: "reveal" }), room);
+  assert.equal(demoReducer(room, { type: "create", title: "  " }), room);
+  const apply = action => { room = demoReducer(room, action); };
+  apply({ type: "create", title: "Друзья" });
+  apply({ type: "addGuest" });
+  assert.equal(room.step, 1);
+  apply({ type: "addGuest" });
+  apply({ type: "wishlist", text: "Кружка" });
+  apply({ type: "draw", reverse: false });
+  assert.deepEqual(room.cycle, [0, 1, 2]);
+  apply({ type: "openRecipient" });
+  apply({ type: "selectGift", id: 99 });
+  assert.equal(room.step, 5);
+  apply({ type: "selectGift", id: 2 });
+  apply({ type: "chat", text: "Какой цвет?", response: "Неяркий" });
+  apply({ type: "receive" });
+  assert.equal(room.step, 7);
+  apply({ type: "buy" });
+  apply({ type: "receive" });
+  apply({ type: "guess", guest: 1 });
+  assert.equal(room.revealed, false);
+  apply({ type: "reveal" });
+  assert.equal(room.revealed, true);
+  apply({ type: "thanks", text: "Рақмет!" });
+  assert.equal(room.step, DEMO_ROOMS_STAGES.length - 1);
+  assert.equal(room.thanks, "Рақмет!");
+  apply({ type: "reset" });
+  assert.deepEqual(room, initialDemo);
+});
