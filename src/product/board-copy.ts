@@ -2,6 +2,7 @@ import type { ProductLocale } from "./locale";
 
 export const BOARD_COPY = {
   "ru": {
+    "demo": "Попробовать демо",
     "sending": "Отправляем…",
     "saved": "Вишлист сохранён",
     "emptyEditor": "Список пока пуст. Добавь первую идею.",
@@ -85,6 +86,7 @@ export const BOARD_COPY = {
     "send": "Отправить"
   },
   "kk": {
+    "demo": "Демоны ашу",
     "sending": "Жіберіліп жатыр…",
     "saved": "Тілектер тізімі сақталды",
     "emptyEditor": "Тізім әзірге бос. Алғашқы тілегіңді қос.",
@@ -168,6 +170,7 @@ export const BOARD_COPY = {
     "send": "Жіберу"
   },
   "en": {
+    "demo": "Try the demo",
     "sending": "Sending…",
     "saved": "Wishlist saved",
     "emptyEditor": "The list is empty. Add your first idea.",

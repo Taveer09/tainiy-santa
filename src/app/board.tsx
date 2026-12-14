@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { flushSync } from "react-dom";
 import type { Classmate, Message, RoomSummary, Thread, Wishlist } from "../contracts";
@@ -8,13 +9,14 @@ import { boardCopy } from "../product/board-copy";
 import { ProductLanguage, useProductLocale } from "./locale";
 import type { ProductLocale } from "../product/locale";
 import { RoomCalendar } from "./rooms/room-calendar";
-import { ProductPreview } from "./market/product-preview";
-import { MarketComparison } from "./market/market-comparison";
 import { InstalledInvitation, PushSettings } from "./push-settings";
 import { RoomsOverview } from "./rooms/overview";
 import { RoomManagement } from "./rooms/management";
 import { AsciiTree, Cipher, Entrance, Garland, Sprite, look, motionOn, useExchange } from "./scene";
 import { useHorrorPreviewPermission } from "./vinyl";
+
+const ProductPreview = dynamic(() => import("./market/product-preview").then(m => m.ProductPreview));
+const MarketComparison = dynamic(() => import("./market/market-comparison").then(m => m.MarketComparison));
 
 const locales = { ru: "ru-RU", kk: "kk-KZ", en: "en-GB" };
 const dateLabel = (date: string, locale: ProductLocale) => new Intl.DateTimeFormat(locales[locale], { day: "numeric", month: "long", timeZone: "Asia/Oral" }).format(new Date(date));
@@ -341,6 +343,7 @@ export function Board({ roomId, showRooms = false }: { roomId?: string; showRoom
       {showRooms && !initial && <div className="room-links">
         <a className="room-link primary" href="/rooms?mode=create">{copy.createRoom}</a>
         <a className="room-link" href="/rooms">{copy.joinCode}</a>
+        <a className="room-link" href="/demo">{copy.demo}</a>
       </div>}
       {landing && <p className="hint">{copy.personalInvite}</p>}
       {guest && <InstalledInvitation />}
