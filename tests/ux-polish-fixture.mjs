@@ -35,6 +35,9 @@ try {
     env: {
       ...Object.fromEntries(["PATH", "HOME", "USER", "LANG", "LC_ALL", "TMPDIR", "LD_LIBRARY_PATH"].flatMap(
         key => process.env[key] === undefined ? [] : [[key, process.env[key]]])),
+      ...(process.env.NEXT_FONT_GOOGLE_MOCKED_RESPONSES ? {
+        NEXT_FONT_GOOGLE_MOCKED_RESPONSES: process.env.NEXT_FONT_GOOGLE_MOCKED_RESPONSES,
+      } : {}),
       NEXT_TELEMETRY_DISABLED: "1",
       DATABASE_URL: `postgres://postgres@${oldSocket.getServerConn()}/postgres`,
       ROOMS_DATABASE_URL: `postgres://postgres@${roomSocket.getServerConn()}/postgres`,
