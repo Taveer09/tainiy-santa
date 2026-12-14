@@ -1,0 +1,80 @@
+import assert from "node:assert/strict";
+import { expect } from "@playwright/test";
+import sharp from "sharp";
+
+/** Real browser actions after joining a synthetic two-member room, not a demo/API stub. */
+export async function exchangeBrowser(origin, browser, capture = async () => {}) {
+  assert.equal(new URL(origin).hostname, "127.0.0.1");
+  const host = await browser.newPage({ viewport: { width: 1024, height: 800 } });
+  const member = await browser.newPage({ viewport: { width: 320, height: 750 }, hasTouch: true, reducedMotion: "reduce" });
+  const errors = [];
+  for (const page of [host, member]) page.on("pageerror", error => errors.push(error.message));
+  const button = (scope, name) => scope.getByRole("button", { name, exact: true });
+  try {
+    const rooms = origin + "/api/rooms/";
+    const create = await host.request.post(rooms + "create", { headers: { origin }, data: {
+      title: "Два конверта", name: "Снег", exchangeDate: "2024-01-01", budget: "3000 ₸", drawing: true,
+    } });
+    assert.ok(create.ok());
+    const { room } = await create.json();
+    const { code } = await (await host.request.get(rooms + room + "/manage")).json();
+    assert.ok((await member.request.post(rooms + "join", { headers: { origin }, data: { code, name: "Ёлка" } })).ok());
+    assert.ok((await host.request.post(rooms + room + "/manage", { headers: { origin }, data: { type: "draw" } })).ok());
+    for (const page of [host, member]) {
+      await page.goto(origin + "/rooms/" + room);
+      await expect(page.getByText("Угадай Санту", { exact: true })).toBeVisible({ timeout: 20_000 });
+      await expect(page.locator("[data-story-card]")).toHaveCount(0);
+    }
+    const giving = host.locator('[aria-label="Обмен подарками"]');
+    const receiving = member.locator('[aria-label="Обмен подарками"]');
+    await button(giving, "Подарок куплен").click();
+    await button(giving, "Отметить отправку").click();
+    await button(giving, "Чат с получателем").click();
+    await giving.getByLabel("Сообщение").fill("С праздником!");
+    await button(giving, "Отправить").click();
+    await expect(giving.getByText("С праздником!")).toBeVisible();
+    await button(receiving, "Чат с Сантой").tap();
+    await expect(receiving.getByText("С праздником!")).toBeVisible();
+    await button(receiving, "Я получил подарок").tap();
+    await receiving.locator("summary").filter({ hasText: "Поблагодарить Санту" }).tap();
+    await receiving.getByLabel("Записка Санте").fill("Как раз то, что хотелось!");
+    const png = await sharp({ create: { width: 64, height: 32, channels: 3, background: "#b3332e" } }).png().toBuffer();
+    await receiving.locator('input[type="file"]').setInputFiles({ name: "gift.png", mimeType: "image/png", buffer: png });
+    await expect(receiving.locator('img[src^="data:image/jpeg"]')).toBeVisible();
+    await button(receiving, "Поблагодарить Санту").tap();
+    await expect(receiving.locator('img[src^="/api/"]')).toBeVisible();
+    await button(giving, "Обновить").first().click();
+    await expect(giving.getByText(/Как раз то/)).toBeVisible();
+    await receiving.locator("select").selectOption({ label: "Снег" });
+    await button(receiving, "Сохранить догадку").tap();
+    await expect(button(receiving, "Сохранить догадку")).toBeDisabled();
+    await expect(receiving.getByText("Сохранено")).toBeVisible();
+    await capture(member, "exchange-private");
+    await button(giving, "Раскрыть пары").click();
+    await button(giving, "Да, раскрыть").click();
+    await expect(giving.getByText("Ты не оставил догадку.")).toBeVisible();
+    await member.reload();
+    await expect(receiving.getByText("Верно! Ты угадал Санту.")).toBeVisible();
+    await button(receiving, "Подготовить карточку для Stories").tap();
+    const link = receiving.locator("a[download]");
+    await expect(link).toBeVisible({ timeout: 15_000 });
+    const size = await link.evaluate(async element => {
+      const png = await createImageBitmap(await (await fetch(element.href)).blob());
+      return [png.width, png.height];
+    });
+    assert.deepEqual(size, [1080,1920]);
+    await capture(member, "exchange-reveal");
+    for (const [locale, title] of [["ru","Обмен подарками"],["kk","Сыйлық алмасу"],["en","Gift exchange"]]) {
+      await member.evaluate(code => localStorage.setItem("santa:locale",code), locale);
+      await member.reload();
+      const panel = member.locator(`[aria-label="${title}"]`);
+      await expect(panel.locator("[data-story-card]")).toBeVisible({ timeout: 15_000 });
+      await expect.poll(() => panel.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    }
+    assert.deepEqual(errors, []);
+    console.log("Passed: exchange UI, two contexts, touch, chat, thank-you photo, guess, reveal, 1080×1920 story, RU/KK/EN");
+  } finally {
+    await host.close();
+    await member.close();
+  }
+}
