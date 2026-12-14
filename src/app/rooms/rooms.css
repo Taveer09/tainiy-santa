@@ -23,6 +23,9 @@
 .room-link.primary:hover { color: var(--amber-ink); }
 .rooms-shell .recent { margin: .5rem 0 0; }
 .room-tabs { margin-top: 1.4rem; }
+@media (max-width: 360px) {
+  .room-tabs > button { flex: 1; min-width: 0; padding-inline: .45rem; white-space: normal; }
+}
 .room-form { margin-top: 1.2rem; }
 .room-form label { margin-bottom: .9rem; }
 .room-form .hint { margin: -.4rem 0 1rem; }
