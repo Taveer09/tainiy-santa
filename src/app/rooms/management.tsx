@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { RoomMember, RoomSummary } from "../../contracts";
 import { api } from "../request";
+import { groupInviteUrl } from "../../product/invites";
+import { RoomInviteQr } from "./invite-qr";
 
 type Manager = {
   code: string;
@@ -135,7 +137,7 @@ export function RoomManagement({ room, onChange, onMembers, onClose }: {
     }
   }
 
-  const sharedLink = manager ? `${baseUrl}/rooms?code=${manager.code}` : "";
+  const sharedLink = manager ? groupInviteUrl(baseUrl, manager.code) : "";
   const pending = manager?.members.filter(person => person.status === "pending") ?? [];
   const approved = manager?.members.filter(person => person.status === "approved") ?? [];
   const drawBlocker = pending.length ? `Сначала разбери заявки: ${pending.length}.` :
@@ -174,10 +176,11 @@ export function RoomManagement({ room, onChange, onMembers, onClose }: {
         <label>Ссылка для группы<input readOnly value={sharedLink} onFocus={select} /></label>
       </div>
       <div className="room-actions">
-        {canShare && <button type="button" className="primary" onClick={() => {
+        {canShare && sharedLink && <button type="button" className="primary" onClick={() => {
           navigator.share({ title: room.title, text: `Заходи в «${room.title}» — играем в Тайного Санту`, url: sharedLink }).catch(() => undefined);
         }}>Поделиться ссылкой</button>}
-        <button type="button" className={canShare ? undefined : "primary"} onClick={() => copy(sharedLink, "group")}>Скопировать ссылку</button>
+        <button type="button" disabled={!sharedLink} className={canShare ? undefined : "primary"} onClick={() => copy(sharedLink, "group")}>Скопировать ссылку</button>
+        <RoomInviteQr key={sharedLink} invite={sharedLink} origin={baseUrl} />
         <span className="tally">В комнате: {approved.length}</span>
       </div>
       {copied === "group" && <p role="status" data-kind="ok">Ссылка скопирована — вставь её в чат группы.</p>}
@@ -230,7 +233,7 @@ export function RoomManagement({ room, onChange, onMembers, onClose }: {
           </div>)}
         </>}
         <h2>Личные ссылки</h2>
-        <p className="hint">Ссылка возвращает человека в его профиль, если он потерял вход. Отправляй её только ему.</p>
+        <p className="hint">Ссылка начинает восстановление. Участник подтвердит его на своём устройстве. Свою ссылку никому не передавай.</p>
         {approved.map(person => <div className="room-person" key={person.id}>
           <span>{person.name}{person.host ? " · организатор" : ""}</span>
           <button type="button" disabled={busy} onClick={() => run({ type: "recovery", member: person.id })}>Выдать ссылку</button>
