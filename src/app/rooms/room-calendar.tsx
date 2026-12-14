@@ -25,7 +25,9 @@ export function RoomCalendar({ room }: { room: CalendarRoom }) {
         const link = document.createElement("a");
         link.href = file;
         link.download = "tainiy-santa.ics";
+        document.body.appendChild(link);
         link.click();
+        link.remove();
         setTimeout(() => URL.revokeObjectURL(file), 10_000);
       } catch { setError(true); }
     }}>{copy.action}</button>
