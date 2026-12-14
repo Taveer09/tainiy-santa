@@ -6,6 +6,7 @@ import type { Classmate, RoomSummary } from "../../contracts";
 import type { ChatView, ExchangeSide, ExchangeView, GiftView } from "../../exchange-contracts";
 import { useProductLocale } from "../locale";
 import { api, RequestError } from "../request";
+import { postalFlight, signalPostalCue } from "../postal-motion";
 import styles from "./ceremony.module.css";
 import { RevealTheatre } from "./reveal-theatre";
 
@@ -144,6 +145,8 @@ function Chat({ path, side, open, t }: { path: string; side: ExchangeSide; open:
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<keyof Copy>();
   const [readError, setReadError] = useState<keyof Copy>();
+  const [newDelivery, setNewDelivery] = useState(false);
+  const previous = useRef<{ size: number; last?: ChatView["messages"][number] } | undefined>(undefined);
   const key = useRef<string | null>(null);
   const sequence = useRef(0);
   const thread = path + "/chat/" + side;
@@ -154,6 +157,15 @@ function Chat({ path, side, open, t }: { path: string; side: ExchangeSide; open:
     try {
       const response = await api<ChatView>(thread + "?page=" + page);
       if (sequenceId !== sequence.current) return;
+      const last = response.messages.at(-1);
+      const before = previous.current;
+      if (!page && before && last && !last.mine && (
+        response.messages.length > before.size || last.body !== before.last?.body || before.last?.mine
+      )) {
+        setNewDelivery(true);
+        signalPostalCue("receive");
+      } else setNewDelivery(false);
+      previous.current = { size: response.messages.length, last };
       setHistory(response);
       setReadError(undefined);
     } catch (e) {
@@ -166,6 +178,8 @@ function Chat({ path, side, open, t }: { path: string; side: ExchangeSide; open:
   useEffect(() => {
     if (!open) return;
     stick.current = !page;
+    previous.current = undefined;
+    setNewDelivery(false);
     setHistory(undefined);
     setReadError(undefined);
     void load();
@@ -197,7 +211,8 @@ function Chat({ path, side, open, t }: { path: string; side: ExchangeSide; open:
       }}>
       {!history ? !readError && <small aria-busy>{t.loading}</small> :
         !history.messages.length ? <p className="blank"><strong>{t.blank}</strong> {santa ? t.toSanta : t.toRecipient}</p> :
-        history.messages.map((message, i) => <div className={message.mine ? "note mine" : "note"} key={i}>
+        history.messages.map((message, i) => <div className={message.mine ? "note mine" : "note"} key={i}
+          data-postal-delivery={newDelivery && i === history.messages.length - 1 && !message.mine || undefined}>
           <small>{message.mine ? t.mine : t[side]}</small><p>{message.body}</p>
         </div>)}
     </div>
@@ -211,6 +226,7 @@ function Chat({ path, side, open, t }: { path: string; side: ExchangeSide; open:
     <form onSubmit={async event => {
       event.preventDefault();
       if (sending || !body.trim()) return;
+      const origin = event.currentTarget.querySelector("button")?.getBoundingClientRect();
       setSending(true); setError(undefined); setSent(false);
       const current = sequence.current;
       try {
@@ -218,6 +234,8 @@ function Chat({ path, side, open, t }: { path: string; side: ExchangeSide; open:
         key.current = null;
         setBody("");
         setSent(true);
+        signalPostalCue("send");
+        if (origin) postalFlight(origin);
         stick.current = true;
         if (page) setPage(0);
         else if (current === sequence.current) await load();
@@ -232,6 +250,8 @@ function Chat({ path, side, open, t }: { path: string; side: ExchangeSide; open:
           if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && !event.nativeEvent.isComposing) {
             event.preventDefault();
             event.currentTarget.form?.requestSubmit();
+          } else if (!event.repeat && !event.nativeEvent.isComposing && event.key.length === 1 && !event.ctrlKey && !event.metaKey) {
+            signalPostalCue("type");
           }
         }}
         onChange={event => { key.current = null; setSent(false); setError(undefined); setBody(event.target.value); }} /></label>

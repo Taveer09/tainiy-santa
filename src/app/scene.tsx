@@ -175,6 +175,7 @@ export function Snow() {
       frame = requestAnimationFrame(tick);
     };
     const play = () => {
+      document.documentElement.toggleAttribute("data-postal-paused", document.hidden);
       cancelAnimationFrame(frame);
       last = 0;
       if (fx && !reduced.matches && !document.hidden) frame = requestAnimationFrame(tick);

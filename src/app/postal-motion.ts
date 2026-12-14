@@ -17,11 +17,13 @@ let generation = 0;
 export function postalTransition(update: () => void, kind: "letter" | "counter") {
   const current = ++generation;
   active?.skipTransition();
+  const root = document.documentElement;
+  delete root.dataset.postalTransition;
+  active = undefined;
   if (!postalMotion() || document.documentElement.dataset.motion === "lite" || !document.startViewTransition) {
     update();
     return;
   }
-  const root = document.documentElement;
   root.dataset.postalTransition = kind;
   const transition = active = document.startViewTransition(() => {
     if (generation === current) flushSync(update);

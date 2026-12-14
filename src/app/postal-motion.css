@@ -108,3 +108,16 @@ html[data-postal-transition="letter"]::view-transition-new(root) { animation: no
 html[data-fx="off"] :is(.postal-flight, .postal-sorting) { display: none; }
 html[data-fx="off"]::view-transition-old(root), html[data-fx="off"]::view-transition-new(root),
 html[data-fx="off"]::view-transition-group(letter) { animation: none !important; }
+html[data-postal-paused] :is(.garland .bulb, .tree .orn) { animation-play-state: paused !important; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-fx="off"]):not([data-motion="lite"]) [data-postal-delivery] {
+    animation: postal-deliver 320ms var(--ease) both;
+  }
+  html:not([data-fx="off"]):not([data-motion="lite"]) .exchange-lane h3 svg {
+    transition: transform 175ms var(--ease);
+  }
+  html:not([data-fx="off"]):not([data-motion="lite"]) .exchange-lane:has(button:active) h3 svg {
+    transform: translateY(-3px) rotate(-7deg);
+  }
+}
+@keyframes postal-deliver { from { opacity: .66; transform: translate(8px,-2px) rotate(1deg); } to { transform: none; opacity: 1; } }
