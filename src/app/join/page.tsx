@@ -1,10 +1,15 @@
 "use client";
 
+import { ProductLanguage, useProductLocale } from "../locale";
+import { SHELL_COPY } from "../../product/shell-copy";
+
 import { useEffect, useRef, useState } from "react";
 import { api, RequestError } from "../request";
 import { Entrance } from "../scene";
 
 export default function Join() {
+  const { locale } = useProductLocale();
+  const copy = SHELL_COPY[locale];
   const token = useRef("");
   const started = useRef(false);
   const [status, setStatus] = useState<"opening" | "missing" | "invalid" | "retry">("opening");
@@ -32,18 +37,19 @@ export default function Join() {
   }, []);
 
   return <Entrance log={[
-    status === "opening" ? ["wait", "открываем почту"] :
-    status === "missing" ? ["wait", "ждём приглашение"] : ["err", "вход не удался"],
+    status === "opening" ? ["wait", copy.openingLog] :
+    status === "missing" ? ["wait", copy.waitingLog] : ["err", copy.failureLog],
   ]}>
-    {status === "opening" && <p role="status">Открываем почту…</p>}
+    {status === "opening" && <p role="status">{copy.openingMail}</p>}
     {status === "missing" && <>
-      <p>Открой личную ссылку от организатора.</p>
-      <p className="hint">Нет ссылки, но есть код комнаты? <a href="/rooms">Войти по коду</a></p>
+      <p>{copy.invite}</p>
+      <p className="hint">{copy.haveCode} <a href="/rooms">{copy.joinCode}</a></p>
     </>}
-    {status === "invalid" && <p role="alert">Эта ссылка недействительна. Проверь, что скопировал её целиком, или попроси организатора выдать новую.</p>}
+    {status === "invalid" && <p role="alert">{copy.invalidLink}</p>}
     {status === "retry" && <>
-      <p className="error" role="alert">Не удалось открыть почту. Попробуй ещё раз.</p>
-      <button className="primary" onClick={() => void open(token.current)}>Повторить</button>
+      <p className="error" role="alert">{copy.mailFailure}</p>
+      <button className="primary" onClick={() => void open(token.current)}>{copy.retry}</button>
     </>}
+    {status !== "opening" && <ProductLanguage />}
   </Entrance>;
 }

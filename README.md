@@ -1,126 +1,184 @@
-<p align="center">
-  <img src="docs/banner.svg" alt="Secret Santa" width="100%">
-</p>
+<div align="center">
 
-A private Secret Santa site. Everyone gets a personal invite link, keeps a wishlist and can anonymously ask anyone else what they'd like as a gift. The draw itself happens offline: the site never knows who is giving to whom.
+<a href="https://tainiy-santa.vercel.app"><img src="docs/winter-post.jpg" width="100%" alt="TAINIY SANTA — Christmas is a Secret. A festive illustration with pixel characters, red ribbons and a QR code."></a>
 
-**Next.js 16 · React 19 · Postgres · Zod** — deployed on Vercel Hobby with Supabase Free.
+# TAINIY SANTA
+
+**CHRISTMAS IS A SECRET.**
+
+A little mystery. A lot of magic.  
+Your friends, their wishes, and a winter post office full of secrets.
+
+[![Open the winter post office](https://img.shields.io/badge/OPEN_THE_WINTER_POST_OFFICE-9E2838?style=for-the-badge&logoColor=FFF4D9)](https://tainiy-santa.vercel.app)
+
+[![Next.js](https://img.shields.io/badge/NEXT.JS_16-122C24?style=flat-square&logo=nextdotjs&logoColor=F4E7CA)](https://nextjs.org/)
+[![React](https://img.shields.io/badge/REACT_19-122C24?style=flat-square&logo=react&logoColor=F4E7CA)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TYPESCRIPT-122C24?style=flat-square&logo=typescript&logoColor=F4E7CA)](https://www.typescriptlang.org/)
+[![PostgreSQL](https://img.shields.io/badge/POSTGRESQL-122C24?style=flat-square&logo=postgresql&logoColor=F4E7CA)](https://www.postgresql.org/)
+
+[The film](#the-film) · [The experience](#the-experience) · [Getting started](#getting-started) · [Privacy](#privacy)
+
+</div>
 
 ---
 
-## How it works
+## The film
 
-**The organizer** seeds the participants with one command and gets a personal link for each. Links are sent out in private messages.
+<div align="center">
 
-**A participant** opens their link and lands in a winter-mail themed app with three sections:
+<a href="docs/christmas-is-a-secret-silent.mp4"><img src="docs/christmas-is-a-secret.gif" width="100%" alt="Animated preview of the English Tainiy Santa campaign: envelopes, name draws and gift ideas."></a>
 
-| Section | What's inside |
-| --- | --- |
-| **Class** | One envelope per participant, each holding their wishlist |
-| **My wishlist** | Up to 12 ideas (title, link, note), a "please don't gift" field and a "surprises welcome" toggle |
-| **Mail** | Anonymous questions and replies. The recipient sees "Anonymous Santa", never the sender's name |
+**CHRISTMAS IS A SECRET — Official campaign**  
+English edition · 36 seconds · 16:9
 
-**On exchange day** one command closes the event: every invite and session is revoked and no data is served anymore.
+[Watch the full English V5 film (silent MP4)](docs/christmas-is-a-secret-silent.mp4)
+
+<sub>The public edition is silent.</sub>
+
+</div>
+
+---
+
+## The experience
+
+Secret Santa should feel like opening a letter, not filling out a spreadsheet. Tainiy Santa turns a group gift exchange into a playful winter post office: handwritten wishes, sealed envelopes, pixel characters, anonymous mail and the excitement of finding out who picked your name.
+
+<img src="docs/postcards.jpg" width="100%" alt="Three scenes from the campaign: winter mail, gift ideas and Grand Reveal.">
+
+| 01 — Gather your friends | 02 — Make a wish | 03 — Keep it secret |
+| :--- | :--- | :--- |
+| Create a room and share an invite link or QR code. | Write a wishlist, add gift links and tell your Santa what you like. | Draw names online, open your personal envelope and plan a surprise. |
+| **04 — Find the gift** | **05 — Send a letter** | **06 — Reveal the magic** |
+| Explore gift ideas and build a gift plan within your budget. | Ask anonymous questions and exchange messages. | Celebrate on exchange day, guess your Santa and create a shareable keepsake. |
+
+### Inside the winter post office
+
+| Feature | What it brings to the celebration |
+| :--- | :--- |
+| Private rooms | Host and participant views, join requests and shareable invitations. |
+| Secret draw | Server-side assignments for online rooms; offline exchange remains available. |
+| Wishlists | Ideas, product links, notes, gift preferences and room mail. |
+| Gift workshop | AI-assisted suggestions and local fallback ideas, including for empty wishlists. |
+| Smart Budget | Gift planning against a room budget; live offers depend on a configured marketplace provider. |
+| Anonymous chat | Secret messages between authorized participants. |
+| Grand Reveal | Date-gated reveal, guesses, gift statuses, thank-you notes and shareable Stories. |
+| Winter atmosphere | Retro typography, envelopes, seasonal decorations and animated interactions. |
+| Interactive demo | Explore the flow with synthetic data and no real participant assignments. |
+| Languages | Russian, Kazakh and English. |
+
+> **Release note:** This README describes the 2.x development version. The production deployment may still run an earlier version. New exchange features are designed for rooms with online draws; optional external providers require separate configuration. See [release and migration notes](docs/V2-RELEASE.md).
 
 ## Getting started
 
-Requires Node.js 20+. Tests need no external database: they spin up an in-memory Postgres (PGlite) and a dev server on `127.0.0.1:3387`.
+**Requirements:** Node.js 20+, npm. The integration tests use local PGlite databases and do not require production credentials.
 
 ```bash
+git clone https://github.com/Taveer09/tainiy-santa.git
+cd tainiy-santa
+git switch feature/v2-ux-polish
 npm ci
-npm run typecheck
-npm run test:integration
+npm run dev
 ```
 
-Browser flow at 390 px and 1440 px:
+Open `http://localhost:3000/demo` to explore the synthetic demo. For real rooms or legacy class sessions, configure separate test databases first.
+
+<details>
+<summary><b>Configuration & database setup</b></summary>
+
+<br>
+
+Copy `.env.example` to `.env.local`. Keep credentials outside version control.
+
+| Variable | Purpose |
+| :--- | :--- |
+| `DATABASE_URL` | Restricted connection for the legacy class flow. |
+| `ADMIN_DATABASE_URL` | Administrative connection for local class CLI commands. |
+| `ROOMS_DATABASE_URL` | Separate restricted connection for rooms. |
+| `SITE_ORIGIN` | Allowed origin and invite base URL, when configured. |
+| `OPENROUTER_API_KEY` | Optional gift-assistant provider; local fallback works without it. |
+| `MARKETPLACE_API_URL`, `MARKETPLACE_API_TOKEN` | Optional marketplace provider settings. |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Web push configuration. |
+
+Apply the relevant schema only to its intended database. See [the deployment runbook](docs/RUNBOOK.md) and [2.0 migration notes](docs/V2-RELEASE.md) before running migrations. Never use production credentials for local development or preview tests.
+
+</details>
+
+### Development checks
 
 ```bash
+npm run typecheck
+npm run lint
+npm run i18n:check
+node --test tests/*.test.mjs
+npm run test:integration
+npm run build
 npx playwright install chromium --only-shell
 npm run test:e2e
 ```
 
-<details>
-<summary><b>Running locally against a real database</b></summary>
+## Privacy
 
-1. Copy `.env.example` to `.env.local` and fill in the variables.
-2. Apply the schema: `npm run class -- migrate`.
-3. Seed participants: `npm run --silent class -- seed names.json`.
-4. Run `npm run dev` and open any of the generated links.
+A surprise is only fun when it stays a surprise. The application separates room and legacy class data, uses restricted database roles and protects access to private room information. Online assignments are handled server-side; offline draws do not need stored assignments. The date-gated reveal is enforced on the server.
+
+Keep invite and recovery links private. An administrator with direct database access is not equivalent to an ordinary participant. External marketplace and AI services are optional, and their configuration must not expose private participant data.
+
+## Under the wrapping paper
+
+| Layer | Technology |
+| :--- | :--- |
+| Application | Next.js, React, TypeScript |
+| Validation | Zod |
+| Persistence | PostgreSQL / Supabase |
+| Testing | Node.js tests, PGlite, Playwright |
+| Hosting | Vercel |
+
+```text
+src/app/        Pages, UI and HTTP routes
+src/server/     Server-side application logic
+db/            Class and room database schemas
+scripts/        Organizer CLI and development checks
+tests/          Integration, unit and browser tests
+docs/           Runbooks, migration notes and campaign media
+```
+
+[Deployment runbook](docs/RUNBOOK.md) · [Release & migration notes](docs/V2-RELEASE.md)
+
+<details>
+<summary><b>Legacy class flow & organizer CLI</b></summary>
+
+<br>
+
+The original class flow remains available: private personal invitations, wishlists and anonymous questions. The organizer CLI uses `ADMIN_DATABASE_URL`.
+
+```bash
+npm run class -- migrate
+npm run class -- grant santa_app
+npm run --silent class -- seed names.json
+npm run class -- reissue <UUID>
+npm run class -- reissue <UUID> --revoke
+npm run class -- close --confirm
+```
+
+The legacy seed command expects exactly 14 names and an empty class database. Treat generated invitation links as secrets. See the runbook for details.
 
 </details>
 
-### Environment variables
+## Credits
 
-| Variable | Used by | Purpose |
-| --- | --- | --- |
-| `DATABASE_URL` | App | Connection as a restricted role. On Supabase, use the transaction pooler |
-| `ADMIN_DATABASE_URL` | CLI | Admin connection for migrations and organizer commands |
-| `SITE_ORIGIN` | App, CLI | The only Origin allowed to make changes, and the base URL for invite links. Defaults to `http://localhost:3000` |
+Created by [Taveer09](https://github.com/Taveer09).
 
-## Organizer CLI
+Campaign soundtrack: **Last Christmas — Wham!**. Music rights belong to the respective rights holders. Public distribution of the soundtrack requires the appropriate permissions.
 
-All commands connect through `ADMIN_DATABASE_URL`.
+The original app's Channel 666 uses an edited excerpt of **bong1.wav** from [Metal Impact Sounds by Brian MacIntosh (BMacZero)](https://opengameart.org/content/metal-impact-sounds), released under [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
 
-```bash
-npm run class -- migrate                         # apply db/schema.sql
-npm run class -- grant santa_app                 # give the app role minimal privileges
-npm run --silent class -- seed names.json        # create participants, print JSON with links
-npm run class -- reissue <UUID>                  # new link, existing sessions stay
-npm run class -- reissue <UUID> --revoke         # new link, everything old revoked
-npm run class -- close --confirm                 # close the event
-```
+---
 
-`seed` expects a JSON array of exactly 14 names (1–50 characters each) and only runs on an empty database. Treat the links as secrets: keep the file outside the repo (`umask 077`) and delete it once they're sent.
+<div align="center">
 
-## API
+**A LETTER. A WISH. A LITTLE CHRISTMAS MAGIC.**
 
-A single handler in `src/app/api/[...path]/route.ts`. Every response is `Cache-Control: private, no-store`; state-changing requests must come from the allowed `Origin`.
+[Enter the winter post office](https://tainiy-santa.vercel.app)
 
-| Request | Response |
-| --- | --- |
-| `POST /api/session` `{token}` | Session cookie and `204`. Any invalid token gets the same `401` |
-| `DELETE /api/session` | Sign out: session revoked, cookie cleared |
-| `GET /api/class` | Current participant and the full list |
-| `GET /api/class/:id` | Someone's wishlist |
-| `GET /api/me/wishlist` | Your own wishlist |
-| `PUT /api/me/wishlist` `{items, avoid, surprise, version}` | Save. A stale version returns `409` |
-| `GET /api/threads` | Your inbox and sent questions |
-| `POST /api/threads` `{recipientId, body}` | New question. Up to 5 per day, then `429` |
-| `GET /api/threads/:id` | A conversation. Anyone outside it gets `404` |
-| `POST /api/threads/:id/messages` `{body}` | Reply in a conversation |
+<sub>Delivered with care · North Pole Post Office</sub>
 
-Sending questions and replies requires an `Idempotency-Key` header with a UUID, so a retried request never creates a duplicate.
-
-**Limits:** 12 ideas per list · title up to 120 characters · note up to 300 · "don't gift" and messages up to 500 · links must be `http(s)`.
-
-## Privacy
-
-- The database stores only SHA-256 hashes of invite and session tokens; the tokens themselves stay with participants.
-- Invite links are single-use and expire after 7 days. Redeeming a link and creating the session is one query, so two simultaneous sign-ins with the same link produce one session.
-- The `santa_session` cookie is `HttpOnly`, `SameSite=Lax` and `Secure` in production. Sessions last 30 days.
-- The recipient of a question never sees the sender's name or ID — not in the API, not in the HTML. The integration test checks this.
-- An organizer with direct database access can technically find out who asked.
-- Once the event is closed, every request gets `401`, even with a valid session.
-
-## Project structure
-
-```
-src/app/page.tsx             Class, My wishlist, Mail
-src/app/join/page.tsx        sign-in from an invite
-src/app/api/[...path]/       the whole HTTP API
-src/contracts.ts             Zod schemas and types
-src/server/                  database connection, tokens
-db/schema.sql                the santa schema
-scripts/class.mjs            organizer CLI
-tests/                       integration and browser tests
-docs/RUNBOOK.md              deployment and shutdown
-cases/secret-santa/          original plan and tasks
-```
-
-## Deployment
-
-Step by step — Supabase, roles, Vercel, separate Preview and Production, sending out links and closing the event — in [docs/RUNBOOK.md](docs/RUNBOOK.md) (in Russian).
-
-## Audio credits
-
-Channel 666 uses an edited excerpt of **bong1.wav** from [Metal Impact Sounds by Brian MacIntosh (BMacZero)](https://opengameart.org/content/metal-impact-sounds), released under [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
+</div>

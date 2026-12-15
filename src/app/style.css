@@ -299,7 +299,6 @@ button.link { min-height: 0; padding: .3rem 0; border: 0; background: none; colo
 .check input:checked { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 13l5.5 6L21 4' fill='none' stroke='%23b9322b' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 /* The save bar stays in reach while a long list scrolls under it. */
 .save { position: sticky; z-index: 2; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; margin: .6rem -1rem 0; padding: 1.4rem 1rem calc(.8rem + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--night) 45%); }
-@media (max-width: 759px) { .save { padding-right: 8.5rem; } }
 .save p { margin: 0; font-size: .8rem; }
 [role="status"]:not(:empty)::before { content: "[ .. ] " / ""; color: var(--amber); white-space: pre; }
 [role="status"][data-kind="ok"]:not(:empty)::before { content: "[ OK ] " / ""; color: var(--green); }
@@ -387,12 +386,6 @@ button.link { min-height: 0; padding: .3rem 0; border: 0; background: none; colo
 .now .track { min-width: 0; overflow-wrap: anywhere; }
 .now .time { font-variant-numeric: tabular-nums; }
 .vinyl[data-playing] .now, .vinyl:hover .now, .vinyl:focus-within .now { visibility: visible; opacity: 1; pointer-events: auto; }
-@media (max-width: 759px) {
-  .vinyl { max-width: calc(100% - 1.5rem); transition: opacity 160ms, visibility 0s; }
-  /* While the keyboard is up the record would sit on the field being typed into. */
-  body:has(:is(input:not([type=checkbox], [type=radio], [type=range]), textarea):focus) .vinyl { visibility: hidden; opacity: 0; transition: opacity 160ms, visibility 0s 160ms; }
-  .now label, .now .time, .now .bars { display: none; }
-}
 .vinyl[data-playing] .platter { animation-play-state: running; }
 .vinyl[data-playing] .arm { transform: rotate(23deg); }
 .vinyl[data-playing] .glyph { opacity: 0; transform: scale(.8); }
@@ -474,4 +467,52 @@ button.link { min-height: 0; padding: .3rem 0; border: 0; background: none; colo
   background: var(--panel);
   color: var(--ink);
   font-size: .78rem;
+}
+
+/* Small screens: let the record follow the footer instead of covering form actions. */
+@media (max-width: 759px), (max-width: 1024px) and (max-height: 500px) and (hover: none) and (pointer: coarse) {
+  body {
+    padding-block-start: env(safe-area-inset-top, 0px);
+    padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+  }
+  .bar-in { gap: .5rem; padding-block: .25rem; }
+  .bar .brand { min-inline-size: 0; white-space: normal; overflow-wrap: anywhere; }
+  .bar .brand svg { flex: none; }
+  .bar .quiet { flex: 0 1 auto; min-inline-size: 44px; max-inline-size: 44%; }
+  .tabs { flex-wrap: wrap; }
+  .tabs > button { min-inline-size: 0; white-space: normal; overflow-wrap: anywhere; }
+  .welcome .wordmark { font-size: clamp(2.2rem, 10.5vw, 3.45rem); white-space: normal; }
+  .composer-foot { flex-wrap: wrap; }
+  .statusline-in { padding-inline-end: 0; }
+  .statusline .switch, .idea .quiet, .editor .check, .shell button.link { min-block-size: 44px; }
+  .composer :is(input:not([type=checkbox], [type=radio], [type=range]), textarea) {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+  .save { max-inline-size: calc(100% + 2rem); }
+  .save > * { min-inline-size: 0; }
+  /* The soft keyboard can shrink the visual viewport: nothing sticky covers the focused field. */
+  .detail:has(.editor :is(input:not([type=checkbox]), textarea):focus) .save { position: static; }
+  .vinyl {
+    position: relative;
+    inset: auto;
+    z-index: auto;
+    align-self: flex-end;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-inline-size: calc(100% - 1.5rem);
+    margin: .4rem .75rem calc(.75rem + env(safe-area-inset-bottom, 0px));
+  }
+  .vinyl .music-error { position: static; flex: 1 0 100%; min-inline-size: 0; }
+  .now label, .now .time, .now .bars { display: none; }
+}
+
+/* Avoid a desktop-size terminal heading spilling past tablet screens while fonts load. */
+@media (min-width: 760px) and (max-width: 900px) {
+  .welcome .wordmark {
+    max-inline-size: 100%;
+    font-size: clamp(3.45rem, 8.35vw, 5.25rem);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
 }

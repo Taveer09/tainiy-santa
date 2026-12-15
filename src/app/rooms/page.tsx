@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { ogCard } from "../og";
 import { RoomLobby } from "./lobby";
+import { roomCode } from "./lobby-input";
 
 type Search = { searchParams: Promise<{ code?: string; mode?: string }> };
 
@@ -16,8 +17,6 @@ export async function generateMetadata({ searchParams }: Search): Promise<Metada
 
 export default async function RoomsPage({ searchParams }: Search) {
   const { code, mode } = await searchParams;
-  return <RoomLobby
-    initialCode={typeof code === "string" ? code.slice(0, 10).toUpperCase() : ""}
-    initialCreate={mode === "create"}
-  />;
+  const invite = typeof code === "string" ? roomCode(code) : "";
+  return <RoomLobby initialCode={invite} invalidInvite={Boolean(code && !invite)} initialCreate={!code && mode === "create"} />;
 }

@@ -6,8 +6,12 @@ export async function browserSmoke(origin, tokens) {
     const phoneContext = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
     const phone = await phoneContext.newPage();
     const desktop = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-    for (const page of [phone, desktop]) await page.addInitScript(() => { Math.random = () => .5; });
+    // Keep native randomness during React hydration; the specific Horror roll is set after mount below.
     const warmup = await browser.newPage();
+    // Dev servers compile the landing bundle on first use. Verify its hydration
+    // first so invite redirects exercise sessions rather than a Fast Refresh race.
+    await warmup.goto(origin + "/", { waitUntil: "domcontentloaded" });
+    await expect(warmup.locator("html")).toHaveAttribute("data-fx", /^(on|off)$/);
     await warmup.goto(origin + "/join");
     await expect(warmup.getByText("Открой личную ссылку от организатора.", { exact: true })).toBeVisible();
     await warmup.close();

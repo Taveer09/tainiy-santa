@@ -1,5 +1,8 @@
 "use client";
 
+import { useProductLocale } from "./locale";
+import { SHELL_COPY } from "../product/shell-copy";
+
 import { useEffect, useState } from "react";
 import type { api } from "./request";
 
@@ -19,6 +22,8 @@ function isInstalled() {
 }
 
 export function InstalledInvitation() {
+  const { locale } = useProductLocale();
+  const copy = SHELL_COPY[locale];
   const [installed, setInstalled] = useState(false);
   const [invalid, setInvalid] = useState(false);
   useEffect(() => setInstalled(isInstalled()), []);
@@ -36,13 +41,15 @@ export function InstalledInvitation() {
     } catch { /* Show the same hint for a missing or incomplete link. */ }
     setInvalid(true);
   }}>
-    <label>Личная ссылка<input name="invitation" type="url" autoComplete="off" required /></label>
-    <button type="submit">Войти</button>
-    {invalid && <p role="alert">Скопируй личное приглашение целиком.</p>}
+    <label>{copy.privateLink}<input name="invitation" type="url" autoComplete="off" required /></label>
+    <button type="submit">{copy.signIn}</button>
+    {invalid && <p role="alert">{copy.copyFull}</p>}
   </form>;
 }
 
 export function PushSettings({ request }: { request: typeof api }) {
+  const { locale } = useProductLocale();
+  const copy = SHELL_COPY[locale];
   const [setup, setSetup] = useState<{
     registration: ServiceWorkerRegistration;
     key: Uint8Array<ArrayBuffer>;
@@ -57,21 +64,21 @@ export function PushSettings({ request }: { request: typeof api }) {
     let active = true;
     async function prepare() {
       if (onAppleMobile() && !isInstalled()) {
-        if (active) setMessage("На iPhone и iPad добавь сайт на экран «Домой», открой его оттуда и войди по своей ссылке.");
+        if (active) setMessage(copy.iphone);
         return;
       }
       if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
-        if (active) setMessage("Этот браузер не поддерживает уведомления сайта.");
+        if (active) setMessage(copy.noPush);
         return;
       }
       if (Notification.permission === "denied") {
-        if (active) setMessage("Уведомления заблокированы. Разреши их в настройках сайта.");
+        if (active) setMessage(copy.deniedPush);
         return;
       }
       try {
         const { publicKey } = await request<{ publicKey: string | null }>("push");
         if (!publicKey) {
-          if (active) setMessage("Уведомления пока недоступны.");
+          if (active) setMessage(copy.unavailablePush);
           return;
         }
         await navigator.serviceWorker.register("/sw.js");
@@ -82,12 +89,12 @@ export function PushSettings({ request }: { request: typeof api }) {
           : { enabled: false };
         if (active) setSetup({ registration, key: decodeKey(publicKey), subscription, enabled: status.enabled });
       } catch {
-        if (active) setMessage("Не удалось проверить уведомления. Обнови страницу и попробуй снова.");
+        if (active) setMessage(copy.checkPush);
       }
     }
     void prepare();
     return () => { active = false; };
-  }, [request]);
+  }, [request, copy]);
 
   async function toggle() {
     if (!setup || busy) return;
@@ -109,9 +116,9 @@ export function PushSettings({ request }: { request: typeof api }) {
     } catch {
       if (Notification.permission === "denied") {
         setBlocked(true);
-        setMessage("Уведомления заблокированы. Разреши их в настройках сайта.");
+        setMessage(copy.deniedPush);
       } else {
-        setMessage("Не удалось изменить уведомления. Попробуй ещё раз.");
+        setMessage(copy.changePush);
       }
     } finally { setBusy(false); }
   }
@@ -121,7 +128,7 @@ export function PushSettings({ request }: { request: typeof api }) {
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />
       </svg>
-      {setup.enabled ? "Выключить уведомления" : "Включить уведомления"}
+      {setup.enabled ? copy.disablePush : copy.enablePush}
     </button>}
     {message && <p role="status">{message}</p>}
   </div>;

@@ -7,12 +7,16 @@ export async function roomsBrowser(origin, browser, legacy) {
     await organizer.goto(origin + "/rooms?mode=create");
     await organizer.getByLabel("Название комнаты").fill("Ёлка у друзей");
     await organizer.getByLabel("Твоё имя").fill("Женя");
+    await organizer.getByRole("button", { name: "Продолжить", exact: true }).click();
     await organizer.getByLabel("Бюджет").fill("5 000 ₸");
+    await organizer.getByRole("button", { name: "Продолжить без даты" }).click();
+    await expect(organizer.getByRole("radio", { name: /^На сайте/ })).toBeChecked();
+    await expect(organizer.getByText(/Без даты обмена/)).toBeVisible();
     await organizer.getByRole("radio", { name: /^На сайте/ }).check();
     await organizer.getByRole("button", { name: "Создать комнату", exact: true }).click();
     await expect(organizer.getByText("Ёлка у друзей", { exact: true })).toBeVisible();
     await organizer.getByText(/Управление комнатой/).click();
-    await expect(organizer.getByLabel("Код комнаты")).toHaveValue(/^[2-9A-HJ-NP-Z]{5}$/);
+    await expect(organizer.getByRole("textbox", { name: "Код комнаты", exact: true })).toHaveValue(/^[2-9A-HJ-NP-Z]{5}$/);
     await expect(organizer.getByLabel("Твоя личная ссылка восстановления")).toHaveValue(/#token=[\w-]{43}$/);
 
     await guest.goto(await organizer.getByLabel("Ссылка для группы").inputValue());
