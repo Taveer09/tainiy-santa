@@ -1,0 +1,386 @@
+/* Printed mail on the right, live terminal actions on the left. The picture
+   is a 260×160 original indexed illustration, not a second canvas runtime. */
+.home:global(.welcome) {
+  position: relative;
+  width: min(75rem, 89%);
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  gap: clamp(1rem, 2.4vh, 2.3rem);
+  align-items: center;
+  padding-block: .4rem .9rem;
+}
+.home + :global(.statusline) { margin-top: .4rem; }
+.masthead, .eyebrow {
+  display: flex;
+  gap: .75rem;
+  align-items: center;
+  text-transform: uppercase;
+  font: 600 .8rem/1.4 var(--mono);
+  letter-spacing: .13em;
+}
+.masthead {
+  min-height: 3.65rem;
+  padding: .3rem 5.5rem .3rem 0;
+  border-bottom: 1px solid var(--rule-hi);
+  color: var(--amber);
+}
+.masthead svg { flex: none; width: 1rem; color: var(--green); }
+.eyebrow { color: var(--cyan); font-size: .74rem; }
+.eyebrow::before { content: ""; width: 1.5rem; block-size: 2px; background: currentColor; }
+.spread { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4%; align-items: center; }
+.start { min-width: 0; }
+.home .title {
+  font-size: clamp(4rem, min(10vw, 17vh), 9.6rem);
+  font-weight: 740;
+  line-height: .92;
+  letter-spacing: .025em;
+  font-variation-settings: "ELSH" 6, "ELGR" 1;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+  text-shadow: 0 0 .2em color-mix(in srgb, var(--amber) 18%, transparent);
+  margin: .85rem 0 1.3rem;
+}
+.title span { display: block; color: var(--ink); }
+.title span::before {
+  content: ">" / "";
+  display: inline-block;
+  margin-inline-end: .28em;
+  color: var(--green);
+  font-size: .72em;
+  vertical-align: .075em;
+}
+.start :global(.lede) { line-height: 1.6; font-size: clamp(.94rem, 1.2vw, 1.1rem); }
+.home :global([data-ux-landing]) > div {
+  margin: 0;
+  display: block;
+}
+.home :global([data-ux-landing]) > div > label { position: absolute; top: .78rem; right: 0; }
+.home :global([data-ux-landing]) > div > label select { font-size: 1rem !important; }
+.home :global([data-ux-landing]) summary { display: list-item; width: fit-content; }
+.home :global(.room-links) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .4rem .7rem;
+  align-items: stretch;
+  max-width: 28rem;
+  margin-block: 1.35rem .1rem;
+}
+.home :global(.room-links) > a {
+  justify-content: center;
+  min-width: 0;
+  min-height: 52px;
+  padding: .55rem .6rem;
+  text-align: center;
+  border-radius: 2px;
+  font-size: clamp(.875rem, 1.22vw, 1rem);
+}
+.home :global(.room-links) > a[href="/rooms"] { border-color: var(--cyan); }
+.home :global(.room-links) > a:only-child { grid-column: 1 / -1; }
+.home :global(.room-links) > a:nth-child(n+3) {
+  justify-content: flex-start;
+  min-height: 44px;
+  padding: .3rem 0;
+  border-color: transparent;
+  text-align: start;
+  font-size: .875rem;
+}
+.home :global(.room-links) > a:nth-child(3) { color: var(--ink); }
+.home :global(.room-links) > a:nth-child(3)::before {
+  content: "";
+  flex: none;
+  margin-inline-end: .7em;
+  border-block: .4em solid transparent;
+  border-inline-start: .65em solid var(--green);
+}
+
+/* A real, interruptible flip. No script timers, layout reads or blocking veil. */
+.stack {
+  position: relative;
+  width: 90%;
+  justify-self: center;
+  isolation: isolate;
+  margin-block: 11%;
+  container-type: inline-size;
+}
+.stack::before, .stack::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: rotate(8deg);
+  background: repeating-linear-gradient(135deg, #ab3834 0 12px, #f9ebd3 12px 21px, #264764 21px 33px, #f9ebd3 33px 42px);
+  box-shadow: 0 12px 22px #0004;
+  pointer-events: none;
+}
+.stack::after { inset: 2%; background: #e4d3ac; box-shadow: none; }
+.stack .postcard {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "paper";
+  width: 100%;
+  padding: 0;
+  color: #263852;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  transform: rotate(-5deg);
+  perspective: 1100px;
+  transition: none;
+}
+/* The global press scale must not snap a tilted card upright on touch. */
+.stack .postcard:active { transform: rotate(-5deg); }
+.stack .postcard:focus-visible { outline: 3px solid var(--cyan); outline-offset: 5px; }
+.stack .postcard:enabled:hover { color: #263852; }
+.front, .back {
+  grid-area: paper;
+  display: grid;
+  width: 100%;
+  background: #fff1d6;
+  box-shadow: 0 .5rem 1.2rem #0005;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.front { padding: 2.9% 2.9% 0; grid-template-rows: 1fr auto; }
+.art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  image-rendering: pixelated;
+  background-color: #163046;
+}
+.front > .caption {
+  display: flex;
+  align-items: center;
+  gap: .4em;
+  text-align: start;
+  padding: .38em 20% .42em 3%;
+  font: 700 clamp(1.3rem, 5.6cqw, 2.25rem)/1.1 var(--hand);
+  overflow-wrap: anywhere;
+}
+.seal {
+  position: absolute;
+  z-index: 2;
+  right: 6%;
+  bottom: -5%;
+  display: grid;
+  place-items: center;
+  width: 16%;
+  aspect-ratio: 1;
+  border: 2px solid #7a2418;
+  border-radius: 47% 54% 48% 52% / 55% 46% 54% 45%;
+  color: #efc583;
+  background: radial-gradient(ellipse at 45% 54%, #bd3125 43%, #7b1813 45%, #b42720 48%, #e54838 55%, #7e1910 73%);
+  box-shadow: 0 5px 7px #35101466;
+}
+.seal svg { width: 41%; transform: rotate(10deg); }
+.back {
+  align-content: center;
+  gap: .45em;
+  padding: 6% 9%;
+  transform: rotateY(-180deg);
+  color: #25384c;
+  font: 600 clamp(1.1rem, 5.7cqw, 2rem)/1.1 var(--hand);
+  text-align: start;
+  overflow-wrap: anywhere;
+  background: repeating-linear-gradient(transparent 0 calc(1.15em - 1px), #54787933 calc(1.15em - 1px) 1.15em), #fff1d6;
+}
+.back small { font: 700 clamp(.72rem, 2.8cqw, .9rem)/1.4 var(--mono); color: #92372b; text-transform: uppercase; }
+.back strong { font-size: 1.32em; }
+.close { padding-inline-end: 18%; font-size: .92em; }
+/* WebKit may flatten this grid despite backface-visibility. Switch faces
+   explicitly at the edge-on point so text never rests on the wrong side. */
+.postcard[aria-expanded="false"] .back,
+.postcard[aria-expanded="true"] .front { visibility: hidden; }
+.postcard[aria-expanded="true"] .back { transform: rotateY(0); }
+.postcard[aria-expanded="true"] .front { transform: rotateY(180deg); }
+.postcard[aria-expanded="true"] .seal { transform: rotate(-16deg) translate(6%, 9%); }
+.route {
+  list-style: none;
+  margin: 0;
+  padding: 1.15rem 0;
+  border-block: 1px solid var(--rule-hi);
+  display: flex;
+  gap: 1.3rem;
+  align-items: center;
+  font: 650 clamp(1.45rem, 2.4vw, 2.2rem)/1.1 var(--display);
+}
+.route li { display: flex; gap: .82rem; align-items: center; overflow-wrap: anywhere; }
+.route span { flex: none; font: 600 .875rem/1 var(--mono); color: var(--green); }
+.route li:not(:last-child) { flex: 1 1 auto; }
+.route i { position: relative; flex: 1; min-width: 1rem; border-top: 2px dotted var(--rule-hi); }
+.route i::before { content: ""; position: absolute; top: -4px; height: 6px; width: 6px; background: var(--amber); }
+@media (prefers-reduced-motion: no-preference) {
+  :global(:root:not([data-fx="off"])) .front, :global(:root:not([data-fx="off"])) .back { transition: transform .5s ease-in-out, visibility 0s linear .25s; }
+  :global(:root:not([data-fx="off"])) .seal, :global(:root:not([data-fx="off"])) .postcard { transition: transform .32s var(--ease); }
+  @media (hover: hover) and (pointer: fine) {
+    :global(:root:not([data-fx="off"])) .stack .postcard:hover { transform: rotate(-2deg) translateY(-2%); }
+    :global(:root:not([data-fx="off"])) .stack .postcard:active { transform: rotate(-1deg) scale(.98); }
+    :global(:root:not([data-fx="off"])) .home :global(.room-links) > a:hover { transform: translateY(-2px); text-decoration: underline; }
+  }
+  :global(:root:not([data-fx="off"])) .home:has([data-postcard][aria-expanded="true"]) .route i::before { animation: dispatch .7s var(--ease) both; }
+  :global(:root:not([data-fx="off"])) .home:has([data-postcard][aria-expanded="true"]) .route li:nth-child(2) i::before { animation-delay: .6s; }
+}
+@keyframes dispatch { to { left: calc(100% - 6px); } from { left: 0; } }
+@media (max-width: 64rem) {
+  .home:global(.welcome) { width: calc(100% - 3rem); }
+  .route { gap: .9rem; }
+  .route li { gap: .6rem; }
+  .home :global(.room-links) > a { padding-inline: .35rem; }
+}
+@media (max-width: 47.45rem) {
+  .home:global(.welcome) { width: calc(100% - 2.25rem); gap: 1.65rem; }
+  .spread { display: flex; flex-direction: column; align-items: stretch; gap: .35rem; }
+  .home .title { font-size: min(15.6vw, 6.5rem); line-height: 1; margin: .7rem 0; }
+  .title span { display: inline; }
+  .title span::before { content: none; }
+  .home :global(.room-links) { margin: 1.1rem 0 0; }
+  .stack { width: min(89%, 27rem); align-self: center; margin-block: min(9%, 2.75rem); }
+  .route { gap: 1rem; flex-direction: column; align-items: stretch; padding: 1rem 0; }
+  .route i { display: none; }
+  .route li { gap: 1rem; }
+}
+@media (max-width: 23rem) {
+  .home:global(.welcome) { width: calc(100% - 2rem); gap: 1rem; }
+  .home :global(.room-links) { gap: .25rem .45rem; }
+  .home :global(.room-links) > a { font-size: .8125rem; }
+}
+/* Account for enlarged text when the browser's viewport itself is unchanged. */
+@container (max-width: 14rem) {
+  .masthead { padding-inline-end: 4.1rem; letter-spacing: 0; text-transform: none; overflow-wrap: anywhere; }
+  .masthead svg { display: none; }
+}
+@media (orientation: landscape) and (max-height: 32rem) and (min-width: 34rem) {
+  .home:global(.welcome) { gap: 1rem; }
+  .spread { display: grid; grid-template-columns: 1.15fr 1fr; }
+  .home .title { font-size: 6.4vw; line-height: 1; margin-block: .4rem; }
+  .title span { display: inline; }
+  .title span::before { content: none; }
+  .home :global(.room-links) { gap: .25rem; margin-block: .6rem 0; }
+  .home :global(.room-links) > a { min-height: 44px; }
+  .start :global(.lede) { font-size: .875rem; margin-bottom: .5rem; }
+}
+
+/* Compositor-only winter diorama. Art and snowfall tracks are contained to
+   this illustration, not layered above the terminal or touch targets. */
+.art {
+  display: block;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #163046;
+}
+.art img { scale: 1.045; }
+.air { position: absolute; inset: 0; pointer-events: none; }
+.air::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 12% 22% at 44% 62%, #ffcb8385, transparent);
+  opacity: 0;
+}
+.lamplight, .snow, .meteor { position: absolute; pointer-events: none; }
+.lamplight {
+  inset: 0;
+  opacity: .56;
+  background:
+    radial-gradient(ellipse 11% 22% at 40% 62%, #ffbd5882, transparent),
+    radial-gradient(ellipse 10% 18% at 53% 65%, #ffc4676e, transparent),
+    radial-gradient(ellipse 11% 18% at 24% 69%, #ffd38a52, transparent);
+}
+.snow { inset: 0; overflow: hidden; }
+.snow i {
+  display: none;
+  position: absolute;
+  width: 2px; height: 2px;
+  top: 0;
+  background: #e2f4ff;
+  box-shadow: 0 0 4px #eef6ff9c;
+}
+.meteor {
+  display: none;
+  inset: 10% 19% auto auto;
+  width: 16%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #effaff);
+  transform-origin: right center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :global(:root:not([data-fx="off"])) .art[data-live="yes"] .lamplight {
+    animation: postal-lamps 7.7s ease-in-out infinite alternate;
+  }
+  /* Four slow flakes in the economical scene; desktop Full can spend more. */
+  :global(:root:not([data-fx="off"])) .art[data-live="yes"] .snow i:nth-child(3n + 2) {
+    display: block;
+    animation-name: postal-fall;
+    animation-duration: 13.1s;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    :global(:root:not([data-fx="off"]):not([data-motion="lite"])) .art[data-live="yes"]:not([data-lite]) {
+      & img {
+        transform: translate3d(calc(var(--postal-x, 0px) * -.7), calc(var(--postal-y, 0px) * -.7), 0);
+        transition: transform .24s cubic-bezier(.18,.87,.34,1.15);
+      }
+      & .air {
+        transform: translate3d(var(--postal-x, 0px), var(--postal-y, 0px), 0);
+        transition: transform .28s cubic-bezier(.18,.87,.34,1.12);
+      }
+      & .air::after { transition: opacity .5s cubic-bezier(.2,.67,.25,1); }
+      &[data-warm-window] .air::after { opacity: .8; }
+      & .snow i {
+        display: block;
+        animation-name: postal-fall;
+        animation-duration: 12.3s;
+        animation-timing-function: linear;
+        animation-iteration-count: infinite;
+      }
+      & .snow i[data-near] {
+        width: 3px;
+        height: 3px;
+        animation-duration: 7.1s;
+      }
+      & .meteor {
+        display: block;
+        opacity: 0;
+        animation: postal-meteor 38s linear infinite;
+      }
+    }
+  }
+}
+@keyframes postal-lamps {
+  0%, 27% { opacity: .4; } 52% { opacity: .83; } 65% { opacity: .48; } 100% { opacity: .72; }
+}
+@keyframes postal-fall {
+  0% { transform: translate3d(-4px, -8px, 0); opacity: 0; }
+  12% { opacity: .55; }
+  80% { opacity: .85; }
+  100% { transform: translate3d(18px, 32cqw, 0); opacity: 0; }
+}
+@keyframes postal-meteor {
+  0%, 40% { transform: translate3d(23px, -7px, 0) rotate(153deg) scaleX(.25); opacity: 0; }
+  41% { opacity: .8; }
+  43%, 100% { transform: translate3d(-30px, 23px, 0) rotate(153deg) scaleX(1); opacity: 0; }
+}
+/* Open/rear face and offscreen states must not animate hidden card art. */
+.postcard[aria-expanded="true"] .art .lamplight,
+.postcard[aria-expanded="true"] .art .snow i,
+.postcard[aria-expanded="true"] .art .meteor { animation-play-state: paused !important; }
+
+/* Both states are explicit: WebKit can keep the previously hidden grid face
+   when its visibility is only inherited after the card is turned. */
+.postcard[aria-expanded="true"] .back,
+.postcard[aria-expanded="false"] .front { visibility: visible; }
+@media (prefers-reduced-motion: reduce) {
+  .postcard[aria-expanded] :is(.front, .back) {
+    transform: none; transition: none; backface-visibility: visible;
+  }
+}
+:global(html[data-fx="off"]) .postcard[aria-expanded] :is(.front, .back),
+:global(html[data-motion="lite"]) .postcard[aria-expanded] :is(.front, .back) {
+  transform: none; transition: none; backface-visibility: visible;
+}

@@ -39,7 +39,14 @@ export async function exchangeBrowser(origin, browser, capture = async () => {})
     await receiving.locator("summary").filter({ hasText: "Поблагодарить Санту" }).tap();
     await receiving.getByLabel("Записка Санте").fill("Как раз то, что хотелось!");
     const uploadPng = await sharp({ create: { width: 64, height: 32, channels: 3, background: "#b3332e" } }).png().toBuffer();
-    await receiving.locator('input[type="file"]').setInputFiles({ name: "gift.png", mimeType: "image/png", buffer: uploadPng });
+    const upload = receiving.locator('input[type="file"]');
+    await expect(upload).toBeVisible();
+    await upload.setInputFiles({ name: "gift.png", mimeType: "image/png", buffer: uploadPng });
+    await expect(receiving.locator('img[src^="data:image/jpeg"]')).toBeVisible();
+    // A bitmap decoder can fail under headless/WebKit or for some valid encodings.
+    // The local DOM fallback still returns the same bounded JPEG.
+    await member.evaluate(() => { window.createImageBitmap = () => Promise.reject(new DOMException("Test fallback", "EncodingError")); });
+    await upload.setInputFiles({ name: "gift.png", mimeType: "image/png", buffer: uploadPng });
     await expect(receiving.locator('img[src^="data:image/jpeg"]')).toBeVisible();
     await button(receiving, "Поблагодарить Санту").tap();
     await expect(receiving.locator('img[src^="/api/"]')).toBeVisible();
@@ -53,13 +60,41 @@ export async function exchangeBrowser(origin, browser, capture = async () => {})
     await button(giving, "Раскрыть пары").click();
     await button(giving, "Да, раскрыть").click();
     await expect(giving.getByText("Ты не оставил догадку.")).toBeVisible();
+    await button(giving, "Вскрыть праздничный конверт").click();
+    const performance = giving.getByRole("dialog");
+    await expect(performance).toBeVisible();
+    await expect(performance.getByRole("heading", { name: "Ёлка", exact: true })).toHaveCount(0);
+    await button(performance, "Сломать печать").press("Enter");
+    await expect(performance.getByRole("heading", { name: "Ёлка", exact: true })).toBeFocused();
+    await expect(performance.getByRole("listitem")).toHaveCount(2);
+    await button(performance, "К итоговой открытке").click();
+    await expect(performance).toBeHidden();
+    await button(giving, "Повторить раскрытие").click();
+    await expect(button(performance, "Сломать печать")).toBeFocused();
+    await performance.press("Escape");
+    await expect(performance).toBeHidden();
+    await expect(button(giving, "Повторить раскрытие")).toBeFocused();
     await member.reload();
     await expect(receiving.getByText("Верно! Ты угадал Санту.")).toBeVisible();
     await button(receiving, "Подготовить карточку для Stories").tap();
-    const link = receiving.locator("a[download]");
+    const story = receiving.locator("[data-story-card]");
+    const link = story.locator("a[download]");
     await expect(link).toBeVisible({ timeout: 15_000 });
     const [download] = await Promise.all([member.waitForEvent("download", { timeout: 15_000 }), link.tap()]);
     assert.equal(download.suggestedFilename(), "tainiy-santa-story.png");
+    const size = member.viewportSize();
+    for (const width of [390, 1440]) {
+      await member.setViewportSize({ width, height: 900 });
+      await expect(story.locator("img")).toBeVisible();
+      const layout = await story.evaluate(node => ({
+        height: node.getBoundingClientRect().height,
+        image: node.querySelector("img").getBoundingClientRect().width,
+        copy: node.querySelector("p").getBoundingClientRect().width,
+      }));
+      assert(layout.height < 700 && layout.image <= 200 && layout.copy >= 150,
+        `Stories preview must fit beside or above readable copy at ${width}px: ${JSON.stringify(layout)}`);
+    }
+    if (size) await member.setViewportSize(size);
     const stream = await download.createReadStream();
     const chunks = [];
     for await (const chunk of stream) chunks.push(chunk);

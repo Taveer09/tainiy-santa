@@ -2,6 +2,8 @@
 
 import { useProductLocale } from "./locale";
 import { SHELL_COPY } from "../product/shell-copy";
+import { PostalHome } from "./postal-home";
+import { PostalSoundSettings } from "./postal-sound";
 
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
@@ -9,8 +11,8 @@ import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, 
 /* Effects preference: snow, twinkling and motion can be switched off from the footer. */
 const modes = ["wave", "chase", "steady"] as const;
 type Mode = typeof modes[number];
-type Settings = { fx: boolean; garland: Mode; theme: "dark" | "light" };
-const defaults: Settings = { fx: true, garland: "wave", theme: "dark" };
+type Settings = { fx: boolean; garland: Mode; theme: "dark" | "light"; motion: "auto" | "lite" | "full" };
+const defaults: Settings = { fx: true, garland: "wave", theme: "dark", motion: "auto" };
 const listeners = new Set<() => void>();
 let settings: Settings | null = null;
 /* Only what the person chose: an effects value derived from reduced motion must keep following the system. */
@@ -26,6 +28,7 @@ function read(): Settings {
     fx: typeof chosen.fx === "boolean" ? chosen.fx : !matchMedia("(prefers-reduced-motion: reduce)").matches,
     garland: modes.find(mode => mode === chosen.garland) ?? "wave",
     theme: chosen.theme === "light" ? "light" : "dark",
+    motion: chosen.motion === "lite" || chosen.motion === "full" ? chosen.motion : "auto",
   };
 }
 
@@ -41,14 +44,31 @@ function subscribe(listener: () => void) {
   return () => { listeners.delete(listener); };
 }
 
-export const motionOn = () => read().fx;
+export const motionOn = () => read().fx && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+const weakDevice = () => matchMedia("(pointer: coarse)").matches || (navigator.hardwareConcurrency || 8) <= 4;
+const liteOn = (motion: Settings["motion"]) => motion === "lite" || (motion === "auto" && weakDevice());
 
 export function useSettings() {
   const value = useSyncExternalStore(subscribe, read, () => defaults);
   useEffect(() => {
-    document.documentElement.dataset.fx = value.fx ? "on" : "off";
-    document.documentElement.dataset.garland = value.garland;
-    document.documentElement.dataset.theme = read().theme;
+    function apply() {
+      document.documentElement.dataset.fx = motionOn() ? "on" : "off";
+      document.documentElement.dataset.garland = value.garland;
+      document.documentElement.dataset.theme = value.theme;
+      document.documentElement.dataset.motion = liteOn(value.motion) ? "lite" : "full";
+    }
+    apply();
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => {
+      const current = read();
+      if (typeof chosen.fx !== "boolean" && current.fx !== !reduced.matches) {
+        settings = { ...current, fx: !reduced.matches };
+        listeners.forEach(listener => listener());
+      }
+      apply();
+    };
+    reduced.addEventListener("change", update);
+    return () => reduced.removeEventListener("change", update);
   }, [value]);
   return value;
 }
@@ -89,13 +109,15 @@ const layers = [
 type Flake = { x: number; y: number; layer: number; glyph: number; phase: number; rate: number };
 
 export function Snow() {
-  const { fx, theme } = useSettings();
+  const { fx, theme, motion } = useSettings();
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const canvas = ref.current;
     const context = canvas?.getContext("2d");
     if (!canvas || !context) return;
-    let disposed = false, frame = 0, last = 0, width = 0, height = 0, ratio = 1;
+    let disposed = false, frame = 0, last = 0, width = 0, height = 0, ratio = 1, slow = 0;
+    const lite = liteOn(motion);
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     let flakes: Flake[] = [];
     let sprites: HTMLCanvasElement[][] = [];
     const pointer = { x: -9999, y: -9999 };
@@ -145,30 +167,42 @@ export function Snow() {
       }
     };
     const tick = (now: number) => {
-      draw(now, last ? Math.min(0.05, (now - last) / 1000) : 0);
-      last = now;
+      const elapsed = last ? now - last : 0;
+      // Measure scheduler pressure on this device, not a fixed device class.
+      if (!lite && elapsed > 0) {
+        slow = elapsed > 25 ? slow + 1 : Math.max(0, slow - 1);
+        if (slow >= 20 && flakes.length > 28) {
+          flakes.length = Math.max(28, Math.floor(flakes.length * .72));
+          slow = 0;
+        }
+      }
+      if (!lite || elapsed >= 26 || !last) {
+        draw(now, Math.min(0.05, elapsed / 1000));
+        last = now;
+      }
       frame = requestAnimationFrame(tick);
     };
     const play = () => {
+      document.documentElement.toggleAttribute("data-postal-paused", document.hidden);
       cancelAnimationFrame(frame);
       last = 0;
-      if (fx && !document.hidden) frame = requestAnimationFrame(tick);
+      if (fx && !reduced.matches && !document.hidden) frame = requestAnimationFrame(tick);
       else draw(performance.now(), 0);
     };
     const resize = () => {
       const stretch = width ? canvas.clientWidth / width : 1;
       width = canvas.clientWidth;
       height = canvas.clientHeight;
-      ratio = Math.min(devicePixelRatio || 1, 2);
+      ratio = Math.min(devicePixelRatio || 1, lite ? 1 : 1.5);
       canvas.width = Math.round(width * ratio);
       canvas.height = Math.round(height * ratio);
-      const count = Math.round(Math.min(150, Math.max(40, width * height / 8500)));
+      const count = Math.round(Math.min(lite ? 38 : 112, Math.max(lite ? 16 : 30, width * height / (lite ? 17500 : 10000))));
       flakes = Array.from({ length: count }, (_, index) => flakes[index] ? { ...flakes[index], x: flakes[index].x * stretch } : spawn(true));
       build();
       play();
     };
     const move = (event: PointerEvent) => {
-      if (event.pointerType !== "mouse") return;
+      if (lite || event.pointerType !== "mouse") return;
       pointer.x = event.clientX;
       pointer.y = event.clientY;
     };
@@ -180,6 +214,7 @@ export function Snow() {
     addEventListener("pointermove", move);
     document.documentElement.addEventListener("pointerleave", leave);
     document.addEventListener("visibilitychange", play);
+    reduced.addEventListener("change", play);
     return () => {
       disposed = true;
       cancelAnimationFrame(frame);
@@ -187,8 +222,9 @@ export function Snow() {
       removeEventListener("pointermove", move);
       document.documentElement.removeEventListener("pointerleave", leave);
       document.removeEventListener("visibilitychange", play);
+      reduced.removeEventListener("change", play);
     };
-  }, [fx, theme]);
+  }, [fx, theme, motion]);
   return <canvas ref={ref} className="snow" aria-hidden="true" />;
 }
 
@@ -286,7 +322,9 @@ export function StatusLine() {
   const { locale } = useProductLocale();
   const copy = SHELL_COPY[locale];
   const inLobby = usePathname() === "/rooms";
-  const { fx, garland, theme } = useSettings();
+  const { fx, garland, theme, motion } = useSettings();
+  const levels = ["auto", "lite", "full"] as const;
+  const motionLabel = locale === "ru" ? "Движение" : locale === "kk" ? "Қозғалыс" : "Motion";
   useEffect(() => {
     if (greeted) return;
     greeted = true;
@@ -298,6 +336,11 @@ export function StatusLine() {
       <button type="button" className="switch" aria-pressed={theme === "light"} onClick={() => write({ theme: theme === "light" ? "dark" : "light" })}>{box(theme === "light")}{copy.lightTheme}</button>
       <button type="button" className="switch" aria-pressed={fx} onClick={() => write({ fx: !fx })}>{box(fx)}{copy.effects}</button>
       <button type="button" className="switch" disabled={!fx} onClick={() => write({ garland: modes[(modes.indexOf(garland) + 1) % modes.length] })}>{copy.garland}: {copy[garland]}</button>
+      <button type="button" className="switch" data-motion-level={motion} disabled={!fx}
+        onClick={() => write({ motion: levels[(levels.indexOf(motion) + 1) % levels.length] })}>
+        {motionLabel}: {motion === "auto" ? locale === "en" ? "Auto" : "Авто" : motion === "lite" ? "Lite" : "Full"}
+      </button>
+      <PostalSoundSettings />
       {!inLobby && <Countdown />}
     </div>
   </footer>;
@@ -308,6 +351,14 @@ export type BootLine = ["ok" | "wait" | "off" | "err" | "step", string];
 export function Entrance({ log, lede, children }: { log: BootLine[]; lede?: ReactNode; children: ReactNode }) {
   const { locale } = useProductLocale();
   const copy = SHELL_COPY[locale];
+  // Only the public landing has a lede without a boot log. Invitation
+  // handoff and error screens retain their original compact terminal.
+  if (lede && !log.length) return <>
+    <Garland />
+    <PostalHome locale={locale} lede={lede} flake={<Sprite name="flake" />} star={<Sprite name="star" />}>
+      {children}
+    </PostalHome>
+  </>;
   return <>
     <Garland />
     <main className="welcome">

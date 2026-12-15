@@ -1,0 +1,240 @@
+/* The desk that writes and reads the letters, rather than a generic form skin.
+   All selectors are scoped to the three signed-in Board detail surfaces. */
+.postal-writing {
+  --post-paper: #fff0cf;
+  --post-ink: #2d2928;
+  --post-dim: #5c4a39;
+  --post-line: #bfa077;
+  --post-ink-red: #972b26;
+  --post-ink-green: #265442;
+  --post-focus: #254875;
+  --post-edge: repeating-linear-gradient(127deg, #a8312c 0 9px, #ead5aa 9px 17px, #235647 17px 26px, #ead5aa 26px 34px);
+  min-inline-size: 0;
+}
+.postal-writing > #my-wishlist-title,
+.postal-writing--mail .head h1 {
+  font-size: clamp(2.4rem, 5.1vw, 4.4rem);
+  line-height: .87;
+  text-shadow: 0 0 .35em color-mix(in srgb, var(--amber), transparent 85%);
+}
+.postal-writing .postal-writing-paper {
+  isolation: isolate;
+  border: 1px solid var(--post-line);
+  border-radius: 1px;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 1.48rem, #bfa07735 1.48rem calc(1.48rem + 1px)) 0 -.25rem,
+    var(--post-paper);
+  color: var(--post-ink);
+  box-shadow: 0 16px 26px -22px #020711b0, 4px 5px 0 -1px #9d7148;
+}
+.postal-writing .postal-writing-paper::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 5px;
+  background: var(--post-edge);
+  pointer-events: none;
+}
+.postal-writing .postal-writing-paper :focus-visible { outline-color: var(--post-focus); }
+.postal-writing .postal-writing-paper :is(label, .count, .blank, .meta) { color: var(--post-dim); }
+.postal-writing .postal-writing-paper input:not([type=checkbox]),
+.postal-writing .postal-writing-paper textarea {
+  min-width: 0;
+  color: var(--post-ink);
+  border-bottom-color: #927451;
+  background: #fffaf0de;
+}
+.postal-writing .postal-writing-paper label { font-weight: 650; }
+.postal-writing .postal-writing-rule {
+  align-self: start;
+  margin: 0 0 .55rem;
+  padding: 0 0 .5rem;
+  border-block-end: 1px dashed var(--post-line);
+  color: var(--post-ink-red);
+  font: 650 .77rem/1.4 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: .09em;
+}
+.postal-writing .postal-writing-motif {
+  display: block;
+  width: clamp(3.5rem, 12vw, 7rem);
+  height: auto;
+  color: var(--post-ink-green);
+}
+.postal-writing .editor.postal-writing-paper {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(13rem, 1fr);
+  gap: clamp(.8rem, 3vw, 2rem);
+  padding: clamp(1rem, 3vw, 2rem);
+  padding-block-start: clamp(1.2rem, 3vw, 2.3rem);
+}
+.postal-writing-ideas,
+.postal-writing-notes {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+  gap: .75rem;
+}
+.postal-writing-notes {
+  padding-inline-start: clamp(.6rem, 2.8vw, 1.6rem);
+  border-inline-start: 1px dashed var(--post-line);
+}
+.postal-writing-notes textarea { min-height: 5.5rem; }
+.postal-writing .postal-writing-notes .check {
+  min-height: 44px;
+  margin-top: .2rem;
+  border-top: 1px dashed var(--post-line);
+  padding-top: .55rem;
+  color: var(--post-ink);
+}
+.postal-writing .idea {
+  gap: .45rem;
+  border: 1px solid #bfa07776;
+  border-left: 3px solid var(--post-line);
+  padding: .45rem .7rem .75rem;
+  background: #fffaee86;
+}
+.postal-writing .idea strong { color: var(--post-ink-red); }
+.postal-writing .idea .quiet { min-height: 44px; }
+.postal-writing .postal-writing-empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .7rem clamp(.7rem, 3vw, 1.25rem);
+  padding-block: .55rem;
+}
+.postal-writing .postal-writing-empty .blank { flex: 1 1 12ch; margin: 0; max-inline-size: 31ch; }
+.postal-writing .postal-writing-paper .add {
+  flex-wrap: wrap;
+  gap: .55rem .75rem;
+  justify-content: space-between;
+}
+.postal-writing .postal-writing-paper .add button {
+  border-color: var(--post-ink-green);
+  background: var(--post-ink-green);
+  color: #ffefd2;
+  font-weight: 700;
+}
+.postal-writing .postal-writing-dispatch {
+  margin-inline: 0;
+  margin-block-start: .95rem;
+  padding: .75rem .8rem calc(.75rem + env(safe-area-inset-bottom));
+  border: 1px solid var(--rule-hi);
+  border-inline-start: 3px solid var(--rule-hi);
+  background: var(--panel);
+  box-shadow: 0 12px 20px -19px var(--night);
+}
+.postal-writing .postal-writing-dispatch[data-stage="saved"] { border-inline-start-color: var(--green); }
+.postal-writing .postal-writing-dispatch[data-stage="unsaved"] { border-inline-start-color: var(--amber); }
+.postal-writing .postal-writing-dispatch[data-stage="error"] { border-inline-start-color: var(--red); }
+.postal-writing .postal-writing-dispatch p { min-width: 0; }
+.postal-writing .postal-writing-dispatch p:empty { display: none; }
+.postal-writing .postal-writing-paper > .stamp {
+  right: .85rem;
+  bottom: -1.05rem;
+  width: 2.65rem;
+  height: 2.65rem;
+  pointer-events: none;
+  color: #fff7d9;
+}
+.postal-writing .letter.postal-writing-paper {
+  padding: clamp(1.3rem, 3vw, 2.1rem) clamp(1rem, 3.6vw, 2.6rem);
+}
+.postal-writing .letter h1 {
+  padding: 0;
+  overflow-wrap: anywhere;
+  font-size: clamp(2.45rem, 5.8vw, 4.2rem);
+  line-height: 1;
+}
+.postal-writing .postal-reading-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .55rem 1rem;
+  padding-bottom: .85rem;
+  border-bottom: 1px solid var(--post-line);
+}
+.postal-writing .postal-reading-head div { min-width: 0; }
+.postal-writing .postal-reading-head .postmark {
+  position: relative;
+  inset: auto;
+  width: clamp(2.8rem, 7vw, 4.1rem);
+  height: auto;
+  aspect-ratio: 1;
+  border-width: 2px;
+}
+.postal-writing .postal-reading-head .postal-writing-rule { border: 0; margin: 0; padding-bottom: .25rem; }
+.postal-writing .postal-reading-head .meta { margin-block-start: .4rem; }
+.postal-writing .wishes { list-style: none; padding-inline-start: 1.48rem; }
+.postal-writing .wishes .tick { left: -1.48rem; }
+.postal-writing .wishes li + li { border-top: 1px dashed var(--post-line); padding-top: .8rem; }
+.postal-writing .wishes li + li .tick { top: 1.22rem; }
+.postal-writing .wishes a { display: inline-grid; place-items: center start; min-height: 44px; }
+.postal-writing .letter .avoid { padding: .6rem .7rem; border-inline-start: 3px solid var(--post-ink-red); background: #fff8e0c9; }
+.postal-writing .ask .composer {
+  border-radius: 0;
+  border-inline-start: 3px solid var(--green);
+}
+.postal-writing .ask .hint { max-inline-size: 70ch; }
+.postal-writing .postal-mail-empty {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(4.8rem, .35fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(.8rem, 3vw, 1.8rem);
+  margin-block: 1rem;
+  padding: clamp(1rem, 3.5vw, 2rem);
+  border: 1px dashed var(--rule-hi);
+  background: var(--panel);
+}
+.postal-writing .postal-mail-empty .postal-writing-motif { color: var(--green); }
+.postal-writing .postal-mail-empty h2 {
+  margin: 0;
+  font: 650 clamp(1.85rem, 4.4vw, 2.7rem)/1 var(--display);
+  color: var(--amber);
+  overflow-wrap: anywhere;
+}
+.postal-writing .postal-mail-empty p { max-inline-size: 47ch; }
+.postal-writing .threads {
+  border-radius: 0;
+  border-inline-start: 3px solid var(--rule-hi);
+}
+.postal-writing .thread .dir {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  width: 2rem;
+  border: 1px solid currentColor;
+  text-shadow: none;
+}
+.postal-writing .note {
+  border-inline-start: 3px solid var(--post-line);
+  background: var(--post-paper);
+}
+.postal-writing .note.mine { background: #ffe4a8; border-inline-start-color: #a54f27; }
+.postal-writing .note p { color: var(--post-ink); overflow-wrap: anywhere; }
+@media (hover: hover) and (pointer: fine) {
+  .postal-writing .postal-writing-paper .add button:hover:not(:disabled) {
+    background: #1b4535;
+    border-color: #1b4535;
+    color: #fff5e1;
+  }
+}
+@media (max-width: 675px) {
+  .postal-writing .editor.postal-writing-paper { grid-template-columns: 1fr; gap: 1rem; }
+  .postal-writing-notes {
+    border-inline-start: 0;
+    border-block-start: 1px dashed var(--post-line);
+    padding: .75rem 0 0;
+  }
+}
+@media (max-width: 390px) {
+  .postal-writing .postal-mail-empty { grid-template-columns: 1fr; }
+  .postal-writing .postal-mail-empty .postal-writing-motif { width: 4rem; }
+  .postal-writing .postal-writing-dispatch .primary { flex-basis: 100%; }
+}
+@media (max-height: 530px) { .postal-writing .postal-writing-dispatch { position: static; } }
+@media (prefers-reduced-motion: reduce) {
+  .postal-writing :is(.editor .stamp, .note) { animation: none; transition: none; }
+}
+:root[data-fx="off"] .postal-writing :is(.editor .stamp, .note) { animation: none; transition: none; }

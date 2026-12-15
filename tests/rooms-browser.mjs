@@ -7,7 +7,11 @@ export async function roomsBrowser(origin, browser, legacy) {
     await organizer.goto(origin + "/rooms?mode=create");
     await organizer.getByLabel("Название комнаты").fill("Ёлка у друзей");
     await organizer.getByLabel("Твоё имя").fill("Женя");
+    await organizer.getByRole("button", { name: "Продолжить", exact: true }).click();
     await organizer.getByLabel("Бюджет").fill("5 000 ₸");
+    await organizer.getByRole("button", { name: "Продолжить без даты" }).click();
+    await expect(organizer.getByRole("radio", { name: /^На сайте/ })).toBeChecked();
+    await expect(organizer.getByText(/Без даты обмена/)).toBeVisible();
     await organizer.getByRole("radio", { name: /^На сайте/ }).check();
     await organizer.getByRole("button", { name: "Создать комнату", exact: true }).click();
     await expect(organizer.getByText("Ёлка у друзей", { exact: true })).toBeVisible();

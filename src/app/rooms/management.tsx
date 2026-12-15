@@ -2,7 +2,7 @@
 
 import { describeRequestError } from "../../product/request-copy";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { RoomMember, RoomSummary } from "../../contracts";
 import { api } from "../request";
 import { groupInviteUrl } from "../../product/invites";
@@ -25,12 +25,13 @@ type Command =
   | { type: "close" };
 type Copied = "group" | "own" | "member" | "";
 
-const pollEvery = 10_000;
+const pollEvery = 5_000;
 const select = (event: React.FocusEvent<HTMLInputElement>) => event.currentTarget.select();
 
 /* The organizer's side of a room: inviting comes first, the rest of the controls fold away below. */
-export function RoomManagement({ room, onChange, onMembers, onClose }: {
+export function RoomManagement({ room, refresh, onChange, onMembers, onClose }: {
   room: RoomSummary;
+  refresh: number;
   onChange: () => void;
   onMembers: () => void;
   onClose: () => void;
@@ -53,6 +54,8 @@ export function RoomManagement({ room, onChange, onMembers, onClose }: {
   const [codeError, setCodeError] = useState("");
   const keepCodeKey = "santa:keep-room-code:" + room.id;
   const known = useRef<number | null>(null);
+  const requestId = useRef(0);
+  const inFlight = useRef<Promise<void> | null>(null);
 
   useEffect(() => {
     setBaseUrl(location.origin);
@@ -86,30 +89,43 @@ export function RoomManagement({ room, onChange, onMembers, onClose }: {
     }
   }
 
-  async function reload() {
-    const next = await api<Manager>(path);
-    setManager(next);
-    const count = next.members.filter(person => person.status === "approved").length;
-    if (known.current !== null && known.current !== count) onMembers();
-    known.current = count;
-  }
+  const reload = useCallback((force = false): Promise<void> => {
+    if (!force && inFlight.current) return inFlight.current;
+    const id = ++requestId.current;
+    const pending = api<Manager>(path).then(next => {
+      // A poll begun before a command must not replace the confirmed new state.
+      if (id !== requestId.current) return;
+      setManager(next);
+      const count = next.members.filter(person => person.status === "approved").length;
+      if (known.current !== null && known.current !== count) onMembers();
+      known.current = count;
+    }).finally(() => {
+      if (id === requestId.current) inFlight.current = null;
+    });
+    inFlight.current = pending;
+    return pending;
+  }, [path, onMembers]);
 
-  /* While people are still arriving, the list follows them without a refresh button. */
+  /* Before the draw, members can arrive at any time. Poll only while visible,
+     coalesce simultaneous focus/timer/manual reads, and honor an explicit refresh. */
   const drawn = manager?.drawn ?? room.drawn;
   useEffect(() => {
     let stopped = false;
-    const quiet = () => { if (!stopped && document.visibilityState === "visible") void reload().catch(() => undefined); };
+    const quiet = () => {
+      if (!stopped && document.visibilityState === "visible") void reload().catch(() => undefined);
+    };
     void reload().catch(cause => { if (!stopped) setError(describeRequestError(cause, locale)); });
     if (drawn) return () => { stopped = true; };
     const timer = window.setInterval(quiet, pollEvery);
     document.addEventListener("visibilitychange", quiet);
+    window.addEventListener("focus", quiet);
     return () => {
       stopped = true;
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", quiet);
+      window.removeEventListener("focus", quiet);
     };
-    // reload reads only refs and setters; the poll restarts when the room changes or the draw happens.
-  }, [path, drawn]);
+  }, [reload, drawn, locale, refresh]);
 
   async function run(command: Command) {
     setError("");
@@ -127,7 +143,7 @@ export function RoomManagement({ room, onChange, onMembers, onClose }: {
         setMemberLink({ name: member?.name ?? t.memberLabel, url: `${baseUrl}/rooms/${room.id}#token=${token}` });
       } else {
         onChange();
-        await reload();
+        await reload(true);
       }
     } catch (cause) { setError(describeRequestError(cause, locale)); }
     finally { setBusy(false); }
